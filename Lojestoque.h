@@ -23,6 +23,7 @@ Tab_Hash *inicializarHash(int cap);
 int inserirHash(Tab_Hash *h, Produto *p);
 Produto *buscarHash(Tab_Hash *h, int id);
 int removerHash(Tab_Hash *h, int id);
+int redimensionarHash(Tab_Hash *h);
 void destruirHash(Tab_Hash **h);  
 
 // Função Auxiliar para Ordenação e Busca

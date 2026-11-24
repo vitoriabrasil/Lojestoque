@@ -6,7 +6,7 @@
 #define TAMANHO 10            
 #define CATEGORIA 11
 
-#define CAPACIDADE 100
+#define CAPACIDADE 100  // para a tabela hash
 
 //===============================================================================================================
 
@@ -20,6 +20,7 @@ struct tabela_hash
     NoHash **baldes; // vetor de ponteiros para as listas de colisões
     int capacidade;  // número de baldes
     int quantidade;  // igual ao n_itens
+    int colisoes;
 };
 
 struct produto
@@ -103,46 +104,114 @@ int cadastrarProduto(Estoque *e){
 
     limpa_buffer();
 
-    // Definindo nome do produto
+    int leitura,valido;
+
+    // --------------Definindo nome do produto
     printf("Nome do produto para cadastro: ");
-    fgets(novo->nome_prod, sizeof(novo->nome_prod), stdin);
-    novo->nome_prod[strcspn(novo->nome_prod, "\n")] = '\0'; // Remove a quebra de linha '\n'
 
-    // Definindo tamanho do produto
-    do{
-        printf("Tamanho (PP, P, M, G, GG, XG): ");
-        scanf("%2s",novo->tamanho);
+    if(fgets(novo->nome_prod, sizeof(novo->nome_prod), stdin) == NULL){  // se o fgets não der certo
+        free(novo);
+        return 0;
+    }
 
-        if(!validar(novo->tamanho,TAMANHO)) printf("Tamanho inválido! Tente novamente.\n");
+    // Verifica se o nome coube no vetor, se não coube, limpa oq sobrou no buffer
+    if(strchr(novo->nome_prod, '\n') == NULL){
+        limpa_buffer();
+    }
 
-    }while(!validar(novo->tamanho,TAMANHO));
+    novo->nome_prod[strcspn(novo->nome_prod, "\n")] = '\0'; // removendo a quebra de linha
 
-    // Definindo categoria de roupa
-    do{
-        printf("Categoria (Calça, Camiseta, Saia, Short, Blusa, Íntimo): ");
-        scanf("%8s",novo->categoria);
 
-        if(!validar(novo->categoria,CATEGORIA)) printf("Categoria inválida! Tente novamente.\n");
+    // -------------------Definindo tamanho do produto
+    do {
+    printf("Tamanho (PP, P, M, G, GG, XG): ");
 
-    }while(!validar(novo->categoria,CATEGORIA));
+    leitura = scanf("%2s", novo->tamanho);
 
-    // Registrando preço
+    if (leitura == EOF) {
+        free(novo);
+        return 0;
+    }
+
+    valido = (leitura == 1 && validar(novo->tamanho, TAMANHO));
+
+    if (!valido) {
+        printf("Tamanho inválido! Tente novamente.\n");
+        limpa_buffer();
+        continue;
+    }
+
+    limpa_buffer();
+
+    } while (!valido);
+
+
+
+    // -------------Definindo categoria de roupa
+    do {
+    printf("Categoria (Calça, Camiseta, Saia, Short, Blusa, Íntimo): ");
+
+    leitura = scanf("%8s", novo->categoria);
+
+    if (leitura == EOF) {
+        free(novo);
+        return 0;
+    }
+
+    valido = (leitura == 1 && validar(novo->categoria, CATEGORIA));
+    if (!valido) {
+        printf("Categoria inválida! Tente novamente.\n");
+        limpa_buffer();
+        continue;
+    }
+
+    limpa_buffer();
+
+    } while (!valido);
+
+    // ------------Registrando preço
     do{
         printf("Preço: R$");
-        scanf("%f", &novo->preco);
+        leitura = scanf("%f", &novo->preco);
 
-        if(novo->preco < 0) printf("Preço inválido! Tente novamente.\n");
+        if(leitura == EOF){  // caso a entrada termine inesperadamente
+            free(novo);
+            return 0;
+        }
 
-    }while(novo->preco < 0);
+        if(leitura != 1){
+            printf("Entrada inválida! Digite um número.\n");
+            limpa_buffer();
+            continue;
+        }
 
-    // Definindo tamanho do lote
+        if(novo->preco < 0){
+            printf("Preço inválido! Tente novamente.\n");
+        }
+
+    }while(leitura != 1 || novo->preco < 0);
+    // --------------Definindo tamanho do lote
     do{
         printf("Quantidade em estoque: ");
-        scanf("%d", &novo->qtd);
 
-        if(novo->qtd < 0) printf("Preço inválido! Tente novamente.\n");
+        leitura = scanf("%d", &novo->qtd);
 
-    }while(novo->qtd < 0);
+        if(leitura == EOF){  // caso a entrada termine inesperadamente
+            free(novo);
+            return 0;
+        }
+
+        if(leitura != 1){
+            printf("Entrada inválida! Digite um número inteiro.\n");
+            limpa_buffer();
+            continue;
+        }
+
+        if(novo->qtd < 0){
+            printf("Quantidade inválida! Tente novamente.\n");
+        }
+
+    }while(leitura != 1 || novo->qtd < 0);
 
     // Passando o novo produto para a hash
     if (!inserirHash(e->hash, novo)) {
@@ -201,61 +270,113 @@ int alterarProduto(Estoque *e, int id){
     if (alt == NULL) return 0;
 
     printf("Deseja alterar qual informação?\n(0) Nome do cadastro do produto\n(1) Tamanho\n(2) Categoria\n(3) Preço\n(4) Quantidade\nDigite o número correspondente: ");
-    int op, leitura;
+    int op, leitura,valido;
     
     do{
-        scanf("%d",&op);
+        leitura = scanf("%d",&op);
+        if (leitura == EOF) return 0; //caso de algum erro na leitura da operação
+        if (leitura == -1){
+            printf("Opção inválida! Tente novamente.\n");
+            limpa_buffer();
+            continue;
+        }
+
         switch(op){
             case 0: // Nome do cadastro do produto
                 limpa_buffer();
-
                 printf("Nome do produto para cadastro: ");
-                fgets(alt->nome_prod, sizeof(alt->nome_prod), stdin);
-                alt->nome_prod[strcspn(alt->nome_prod, "\n")] = '\0'; // Remove a quebra de linha '\n'
+
+                if(fgets(alt->nome_prod, sizeof(alt->nome_prod), stdin) == NULL){  // se o fgets não der certo
+                    return 0;
+                }
+
+                // Verifica se o nome coube no vetor, se não coube, limpa oq sobrou no buffer
+                if(strchr(alt->nome_prod, '\n') == NULL){
+                    limpa_buffer();
+                }
+
+                alt->nome_prod[strcspn(alt->nome_prod, "\n")] = '\0'; // removendo a quebra de linha
 
                 break;
 
             case 1: // Tamanho
-                do{
+                do {
                     printf("Tamanho (PP, P, M, G, GG, XG): ");
-                    scanf("%2s",alt->tamanho);
 
-                    if(!validar(alt->tamanho,TAMANHO)) printf("Tamanho inválido! Tente novamente.\n");
+                    leitura = scanf("%2s", alt->tamanho);
 
-                }while(!validar(alt->tamanho,TAMANHO));
+                    if (leitura == EOF) return 0;
+
+                    valido = (leitura == 1 && validar(alt->tamanho, TAMANHO));
+
+                    if (!valido) {
+                        printf("Tamanho inválido! Tente novamente.\n");
+                        limpa_buffer();
+                        continue;
+                    }
+
+                    limpa_buffer();
+
+                } while (!valido);
 
                 break;
 
             case 2: // Categoria
                 do{
                     printf("Categoria (Calça, Camiseta, Saia, Short, Blusa, Íntimo): ");
-                    scanf("%8s",alt->categoria);
+                    leitura = scanf("%2s", alt->categoria);
 
-                    if(!validar(alt->categoria,CATEGORIA)) printf("Categoria inválida! Tente novamente.\n");
+                    if (leitura == EOF) return 0;
 
-                }while(!validar(alt->categoria,CATEGORIA));
+                    valido = (leitura == 1 && validar(alt->categoria, CATEGORIA));
+
+                    if (!valido) {
+                        printf("Categoria inválida! Tente novamente.\n");
+                        limpa_buffer();
+                        continue;
+                    }
+
+                    limpa_buffer();
+
+                } while (!valido);
 
                 break;
 
             case 3: // Preço
-                do{
+                do {
                     printf("Preço: R$");
                     leitura = scanf("%f", &alt->preco);
-                    
-                    if((leitura != 1) || (alt->preco < 0)) printf("Preço inválido! Tente novamente.\n");
 
-                }while(alt->preco < 0 || leitura != 1);
+                    if (leitura != 1) {
+                        printf("Entrada inválida!\n");
+                        limpa_buffer();
+                        continue;
+                    }
+
+                    if (alt->preco < 0) {
+                        printf("Preço inválido!\n");
+                    }
+
+                } while (leitura != 1 || alt->preco < 0);
 
                 break;
 
             case 4: // Quantidade
-                do{
-                    printf("Quantidade em estoque: ");
-                    leitura = scanf("%f", &alt->qtd);
+                do {
+                    printf("Quantidade: ");
+                    leitura = scanf("%d", &alt->qtd);
 
-                    if((leitura != 1) || (alt->qtd < 0)) printf("Quantidade inválida! Tente novamente.\n");
+                    if (leitura != 1) {
+                        printf("Entrada inválida!\n");
+                        limpa_buffer();
+                        continue;
+                    }
 
-                }while(alt->qtd < 0 || leitura != 1);
+                    if (alt->qtd < 0) {
+                        printf("Quantidade inválida!\n");
+                    }
+
+                } while (leitura != 1 || alt->qtd < 0);
 
                 break;
 
@@ -318,12 +439,19 @@ Tab_Hash *inicializarHash(int cap){
 
     h->capacidade = cap;
     h->quantidade = 0;
+    h->colisoes = 0;
 
     return h;
 }
 
 int inserirHash(Tab_Hash *h, Produto *p){
     if(!h || !p || p->id < 1 || h->capacidade < 1) return 0; // também verifica se o ID é válido
+
+    double fator_carga = (double)(h->quantidade + 1) / h->capacidade; // cálculo do fator de carga
+
+    if(fator_carga > 0.75){ 
+        if (!redimensionarHash(h)) return 0; //se o redimensionar falhar, retorna 0
+    }
 
     // Calculando a posição
     int pos = p->id % h->capacidade;  //h[id] = id mod capacidade
@@ -340,6 +468,10 @@ int inserirHash(Tab_Hash *h, Produto *p){
 
     NoHash *novo = malloc(sizeof(NoHash));
     if(!novo) return 0;
+
+    if (h->baldes[pos] != NULL) {
+        h->colisoes++;  //contabilizando colisões
+    }
 
     novo->produto = p; // nó aponta para o produto p
 
@@ -397,6 +529,40 @@ int removerHash(Tab_Hash *h, int id){
     return 1;
 }
 
+int redimensionarHash(Tab_Hash *h){
+    if(!h) return 0;
+
+    int novacap = h->capacidade * 2;
+
+    NoHash **novosBaldes = calloc(novacap, sizeof(NoHash *));
+    if(!novosBaldes) return 0;
+
+    // agora é preciso recalcular as posiçoes de cada produto para os novos baldes
+
+    for(int i = 0; i < h->capacidade; i++){
+        NoHash *tmp = h->baldes[i];  // vai percorrer a estrutura antiga
+
+        while(tmp != NULL){
+            NoHash *prox = tmp->prox;
+            int pos = tmp->produto->id % novacap;
+
+            // conectando os nós
+            tmp->prox = novosBaldes[pos]; // o nó antigo ta apontando pro primeiro nó do novo balde em pos
+            novosBaldes[pos] = tmp; // agora a primeira posiçao do novo balde é o próprio nó antigo
+
+            tmp = prox; // passa pro proximo nó
+        }
+    }
+
+    free(h->baldes); // libera o antigo vetor de baldes, agora que o novo foi atualizado
+
+    h->baldes = novosBaldes;
+    h->capacidade = novacap;
+
+    return 1;
+}
+
+
 void destruirHash(Tab_Hash **h){
     if (!h || !*h) return;
 
@@ -418,11 +584,13 @@ void destruirHash(Tab_Hash **h){
     *h = NULL;
 }
 
+
+
 //=====================================Ordenação e Busca=========================================
 
 Produto **criarVetorEstoque(Estoque *e)
 {
-    if(!e) return NULL;
+    if(!e || e->n_itens == 0) return NULL;
 
     Produto **v = malloc(e->n_itens * sizeof(Produto *));
 
