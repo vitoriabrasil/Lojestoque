@@ -42,11 +42,17 @@ struct estoque
 	int n_itens;
     int prox_id;
     Tab_Hash *hash;
+    long versao;   // [Roger] sobe a cada cadastro/remoção; serve para invalidar o índice ordenado
 };
 
 //=============================================================================================================
 
 Estoque *criar_estoque(void){
+    return criar_estoque_cap(CAPACIDADE);
+}
+
+// [Roger] versão que permite escolher a capacidade (nº de baldes) da hash
+Estoque *criar_estoque_cap(int cap){
     Estoque *e = malloc(sizeof(Estoque));
     if(!e) return NULL;
 
@@ -54,8 +60,9 @@ Estoque *criar_estoque(void){
     e->tail = NULL;
     e->n_itens = 0;
     e->prox_id = 1;
+    e->versao = 0;
 
-    e->hash = inicializarHash(CAPACIDADE);
+    e->hash = inicializarHash(cap);
 
     if (!e->hash) { // se  não for possível criar a tabela hash, também libera o estoque
         free(e);
@@ -231,6 +238,7 @@ int cadastrarProduto(Estoque *e){
 
     e->n_itens++;  // Lote adicionado com sucesso
     e->prox_id++;
+    e->versao++;   // [Roger] índice ordenado deixa de valer
 
     return 1;
 }
@@ -260,6 +268,7 @@ int removerProduto(Estoque *e, int id){
     free(removivel);
 
     e->n_itens--;
+    e->versao++;   // [Roger] índice ordenado deixa de valer
     return 1;
 }
 
@@ -270,12 +279,13 @@ int alterarProduto(Estoque *e, int id){
     if (alt == NULL) return 0;
 
     printf("Deseja alterar qual informação?\n(0) Nome do cadastro do produto\n(1) Tamanho\n(2) Categoria\n(3) Preço\n(4) Quantidade\nDigite o número correspondente: ");
-    int op, leitura,valido;
-    
+    int op = -1, leitura, valido;   // [Roger] op começa em -1: se a leitura falhar, não fica lixo de memória
+
     do{
         leitura = scanf("%d",&op);
         if (leitura == EOF) return 0; //caso de algum erro na leitura da operação
-        if (leitura == -1){
+        if (leitura != 1){   // [Roger] era "== -1" (igual ao EOF, já tratado acima): letras no menu caíam no switch com op lixo
+            op = -1;
             printf("Opção inválida! Tente novamente.\n");
             limpa_buffer();
             continue;
@@ -324,7 +334,7 @@ int alterarProduto(Estoque *e, int id){
             case 2: // Categoria
                 do{
                     printf("Categoria (Calça, Camiseta, Saia, Short, Blusa, Íntimo): ");
-                    leitura = scanf("%2s", alt->categoria);
+                    leitura = scanf("%8s", alt->categoria);   // [Roger] corrigido: estava %2s e nenhuma categoria cabia
 
                     if (leitura == EOF) return 0;
 
@@ -609,100 +619,109 @@ Produto **criarVetorEstoque(Estoque *e)
 }
 
 // Ordenação -> a emissão do relatório tbm precisa permitir escolher a ordenação
-// ordenando produtos por preço utilizando insertion sort
-void insertionSort(Produto **vetor, int n){
+void insertionSort(Produto **vetor, int n);
+void mergeSort(Produto **vetor, int n);
+void heapSort(Produto **vetor, int n);
 
-    for (int i = 1; i < n; i++)
-    {   
-        Produto *chave = vetor[i];
-        int j = i - 1;
-        // ordenanado do menor para o meior preco
-        while(j >= 0 && vetor[j]->preco >= chave->preco){
-            if(vetor[j]->preco == chave->preco){
-                if(vetor[j]->id < chave->id){break;}
-            }
-            vetor[j+1] = vetor[j];
-            j--;
-        }
-        vetor[j+1] = chave;
+// Buscas -> implementadas em Buscas.c (Roger)
+
+//=====================================[Roger] Pontes para o módulo de buscas==========================
+// Como "struct produto" e "struct estoque" são opacas (só existem neste .c), os outros módulos
+// precisam de funções-ponte para ler os campos. Tudo abaixo é SÓ LEITURA ou inserção controlada.
+
+int   estoque_n_itens(const Estoque *e){ return e ? e->n_itens : 0; }
+long  estoque_versao(const Estoque *e){ return e ? e->versao : -1; }
+Tab_Hash *estoque_hash(const Estoque *e){ return e ? e->hash : NULL; }
+Produto *estoque_primeiro(const Estoque *e){ return e ? e->head : NULL; }
+
+int   produto_id(const Produto *p){ return p ? p->id : -1; }
+Produto *produto_proximo(const Produto *p){ return p ? p->prox : NULL; }
+const char *produto_nome(const Produto *p){ return p ? p->nome_prod : ""; }
+const char *produto_tamanho(const Produto *p){ return p ? p->tamanho : ""; }
+const char *produto_categoria(const Produto *p){ return p ? p->categoria : ""; }
+float produto_preco(const Produto *p){ return p ? p->preco : 0.0f; }
+int   produto_qtd(const Produto *p){ return p ? p->qtd : 0; }
+
+// Cadastro SEM scanf, com ID escolhido por quem chama (usado por testes, experimentos e carga de CSV).
+// Retorna 1 em sucesso; 0 se dados inválidos, ID repetido ou falta de memória.
+int inserirProdutoComId(Estoque *e, int id, const char *nome, const char *tam,
+                        const char *cat, float preco, int qtd){
+    if(!e || !e->hash || id < 1 || !nome || !tam || !cat || preco < 0 || qtd < 0) return 0;
+
+    char tam_tmp[3], cat_tmp[30];
+    strncpy(tam_tmp, tam, sizeof(tam_tmp) - 1); tam_tmp[sizeof(tam_tmp) - 1] = '\0';
+    strncpy(cat_tmp, cat, sizeof(cat_tmp) - 1); cat_tmp[sizeof(cat_tmp) - 1] = '\0';
+    if(!validar(tam_tmp, TAMANHO) || !validar(cat_tmp, CATEGORIA)) return 0;
+
+    Produto *novo = malloc(sizeof(Produto));
+    if(!novo) return 0;
+
+    novo->id = id;
+    strncpy(novo->nome_prod, nome, sizeof(novo->nome_prod) - 1);
+    novo->nome_prod[sizeof(novo->nome_prod) - 1] = '\0';
+    strcpy(novo->tamanho, tam_tmp);
+    strcpy(novo->categoria, cat_tmp);
+    novo->preco = preco;
+    novo->qtd = qtd;
+    novo->prox = NULL;
+    novo->ant = NULL;
+
+    // A hash também rejeita ID duplicado (devolve 0)
+    if(!inserirHash(e->hash, novo)){
+        free(novo);
+        return 0;
     }
-}
 
-static int vemAntes(const Produto *a, const Produto *b){
-    if (a->preco != b->preco) return a->preco < b->preco;
-    return a->id < b->id;
-}
-
-static void merge(Produto **v, Produto **aux, int l, int m, int r){
-    int i = l, j = m + 1, k = l;
-
-    while (i <= m && j <= r){
-        if (vemAntes(v[j], v[i])) aux[k++] = v[j++];
-        else                      aux[k++] = v[i++];
-    }
-    while (i <= m) aux[k++] = v[i++];   
-    while (j <= r) aux[k++] = v[j++];   
-
-    for (k = l; k <= r; k++) v[k] = aux[k];   
-}
-
-static void merge_sort(Produto **v, Produto **aux, int l, int r){
-    if (l >= r) return;                 
-    int m = l + (r - l) / 2;
-    merge_sort(v, aux, l, m);
-    merge_sort(v, aux, m + 1, r);
-    merge(v, aux, l, m, r);
-}
-
-void mergeSort(Produto **vetor, int n){
-    if (vetor == NULL || n < 2) return;
-
-    Produto **aux = malloc(n * sizeof(Produto *));
-    if (aux == NULL){
-        fprintf(stderr, "Erro: falha de alocacao no mergeSort.\n");
-        return;                         
+    if(e->head == NULL){
+        e->head = novo;
+        e->tail = novo;
+    } else {
+        novo->ant = e->tail;
+        e->tail->prox = novo;
+        e->tail = novo;
     }
 
-    merge_sort(vetor, aux, 0, n - 1);
-    free(aux);
+    e->n_itens++;
+    if(id >= e->prox_id) e->prox_id = id + 1;
+    e->versao++;
+    return 1;
 }
 
-static void siftDown(Produto **v, int i, int tam){
-    while (1){
-        int maior = i;
-        int esq = 2 * i + 1;
-        int dir = 2 * i + 2;
+// Igual a buscarHash, mas conta quantos nós da lista do balde foram visitados (para as métricas)
+Produto *buscarHashMedido(Tab_Hash *h, int id, long *nos_visitados){
+    if(nos_visitados) *nos_visitados = 0;
+    if(!h || id < 1 || h->capacidade < 1) return NULL;
 
-        if (esq < tam && vemAntes(v[maior], v[esq])) maior = esq;
-        if (dir < tam && vemAntes(v[maior], v[dir])) maior = dir;
-
-        if (maior == i) return;          
-
-        Produto *tmp = v[i];
-        v[i] = v[maior];
-        v[maior] = tmp;
-
-        i = maior;                       
+    NoHash *tmp = h->baldes[id % h->capacidade];
+    while(tmp != NULL){
+        if(nos_visitados) (*nos_visitados)++;
+        if(tmp->produto->id == id) return tmp->produto;
+        tmp = tmp->prox;
     }
+    return NULL;
 }
 
-void heapSort(Produto **vetor, int n){
-    if (vetor == NULL || n < 2) return;
+// Estatísticas da hash: fator de carga real, colisões, maior cadeia
+// Definição de colisão adotada: uma inserção que cai num balde JÁ ocupado.
+// Logo, colisões = N - (nº de baldes ocupados).
+int estatisticasHash(const Tab_Hash *h, EstatHash *s){
+    if(!h || !s) return 0;
 
-    for (int i = n / 2 - 1; i >= 0; i--)
-        siftDown(vetor, i, n);
+    s->capacidade = h->capacidade;
+    s->quantidade = h->quantidade;
+    s->baldes_ocupados = 0;
+    s->maior_cadeia = 0;
 
-    for (int fim = n - 1; fim > 0; fim--){
-        Produto *tmp = vetor[0];
-        vetor[0] = vetor[fim];
-        vetor[fim] = tmp;
-
-        siftDown(vetor, 0, fim);         
+    for(int i = 0; i < h->capacidade; i++){
+        int len = 0;
+        for(NoHash *t = h->baldes[i]; t != NULL; t = t->prox) len++;
+        if(len > 0) s->baldes_ocupados++;
+        if(len > s->maior_cadeia) s->maior_cadeia = len;
     }
-}
 
-// Buscas -> no main.c, deve existir uma interface que permita que o usuário escolha entre as buscas
-Produto *buscaSequencial(Produto **v, int n, int id);
-Produto *buscaBinaria(Produto **v, int n, int id);
-Produto *buscaPorSalto(Produto **v, int n, int id);
+    s->fator_carga = (double)h->quantidade / (double)h->capacidade;
+    s->colisoes = h->quantidade - s->baldes_ocupados;   // "estrutural": calculada olhando a tabela AGORA
+    s->colisoes_contador = h->colisoes;                  // contador da Vitória: histórico acumulado de inserções
+    return 1;
+}
 
