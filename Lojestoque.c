@@ -609,11 +609,100 @@ Produto **criarVetorEstoque(Estoque *e)
 }
 
 // Ordenação -> a emissão do relatório tbm precisa permitir escolher a ordenação
-void insertionSort(Produto **vetor, int n);
-void mergeSort(Produto **vetor, int n);
-void heapSort(Produto **vetor, int n);
+// ordenando produtos por preço utilizando insertion sort
+void insertionSort(Produto **vetor, int n){
+
+    for (int i = 1; i < n; i++)
+    {   
+        Produto *chave = vetor[i];
+        int j = i - 1;
+        // ordenanado do menor para o meior preco
+        while(j >= 0 && vetor[j]->preco >= chave->preco){
+            if(vetor[j]->preco == chave->preco){
+                if(vetor[j]->id < chave->id){break;}
+            }
+            vetor[j+1] = vetor[j];
+            j--;
+        }
+        vetor[j+1] = chave;
+    }
+}
+
+static int vemAntes(const Produto *a, const Produto *b){
+    if (a->preco != b->preco) return a->preco < b->preco;
+    return a->id < b->id;
+}
+
+static void merge(Produto **v, Produto **aux, int l, int m, int r){
+    int i = l, j = m + 1, k = l;
+
+    while (i <= m && j <= r){
+        if (vemAntes(v[j], v[i])) aux[k++] = v[j++];
+        else                      aux[k++] = v[i++];
+    }
+    while (i <= m) aux[k++] = v[i++];   
+    while (j <= r) aux[k++] = v[j++];   
+
+    for (k = l; k <= r; k++) v[k] = aux[k];   
+}
+
+static void merge_sort(Produto **v, Produto **aux, int l, int r){
+    if (l >= r) return;                 
+    int m = l + (r - l) / 2;
+    merge_sort(v, aux, l, m);
+    merge_sort(v, aux, m + 1, r);
+    merge(v, aux, l, m, r);
+}
+
+void mergeSort(Produto **vetor, int n){
+    if (vetor == NULL || n < 2) return;
+
+    Produto **aux = malloc(n * sizeof(Produto *));
+    if (aux == NULL){
+        fprintf(stderr, "Erro: falha de alocacao no mergeSort.\n");
+        return;                         
+    }
+
+    merge_sort(vetor, aux, 0, n - 1);
+    free(aux);
+}
+
+static void siftDown(Produto **v, int i, int tam){
+    while (1){
+        int maior = i;
+        int esq = 2 * i + 1;
+        int dir = 2 * i + 2;
+
+        if (esq < tam && vemAntes(v[maior], v[esq])) maior = esq;
+        if (dir < tam && vemAntes(v[maior], v[dir])) maior = dir;
+
+        if (maior == i) return;          
+
+        Produto *tmp = v[i];
+        v[i] = v[maior];
+        v[maior] = tmp;
+
+        i = maior;                       
+    }
+}
+
+void heapSort(Produto **vetor, int n){
+    if (vetor == NULL || n < 2) return;
+
+    for (int i = n / 2 - 1; i >= 0; i--)
+        siftDown(vetor, i, n);
+
+    for (int fim = n - 1; fim > 0; fim--){
+        Produto *tmp = vetor[0];
+        vetor[0] = vetor[fim];
+        vetor[fim] = tmp;
+
+        siftDown(vetor, 0, fim);         
+    }
+}
 
 // Buscas -> no main.c, deve existir uma interface que permita que o usuário escolha entre as buscas
 Produto *buscaSequencial(Produto **v, int n, int id);
 Produto *buscaBinaria(Produto **v, int n, int id);
 Produto *buscaPorSalto(Produto **v, int n, int id);
+
