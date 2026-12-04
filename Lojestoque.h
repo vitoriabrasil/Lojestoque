@@ -1,14 +1,48 @@
 # ifndef LOJESTOQUE_H
 # define LOJESTOQUE_H
 
+
 typedef struct tabela_hash Tab_Hash;
 typedef struct no_Hash NoHash;
 typedef struct estoque Estoque;
 typedef struct produto Produto;
 
+/* Estatísticas de uma tabela hash (usadas nos experimentos de fator de carga) */
+typedef struct {
+    int capacidade;       // M: nº de baldes
+    int quantidade;       // N: nº de registros ativos
+    double fator_carga;   // alpha = N / M
+    int baldes_ocupados;
+    int colisoes;         // estrutural, medida agora: N - baldes_ocupados
+    int colisoes_contador;// contador acumulado da hash (conta a cada inserção; NÃO é refeito no redimensionamento nem na remoção)
+    int maior_cadeia;
+} EstatHash;
 
-Estoque *criar_estoque(void);
+Estoque *criar_estoque(void); // para experimentação
+
+Estoque *criar_estoque_cap(int cap);   // [Roger] escolhe a capacidade da hash
 void destruir_estoque(Estoque **e);
+
+// [Roger] Pontes de leitura (as structs são opacas)
+int   estoque_n_itens(const Estoque *e);
+long  estoque_versao(const Estoque *e);
+Tab_Hash *estoque_hash(const Estoque *e);
+Produto *estoque_primeiro(const Estoque *e);
+int   produto_id(const Produto *p);
+Produto *produto_proximo(const Produto *p);
+const char *produto_nome(const Produto *p);
+const char *produto_tamanho(const Produto *p);
+const char *produto_categoria(const Produto *p);
+float produto_preco(const Produto *p);
+int   produto_qtd(const Produto *p);
+
+// [Roger] Cadastro não interativo (testes, experimentos, carga de CSV)
+int inserirProdutoComId(Estoque *e, int id, const char *nome, const char *tam,
+                        const char *cat, float preco, int qtd);
+
+// [Roger] Hash instrumentada
+Produto *buscarHashMedido(Tab_Hash *h, int id, long *nos_visitados);
+int estatisticasHash(const Tab_Hash *h, EstatHash *s);
 
 // Gerenciamento de produtos
 int cadastrarProduto(Estoque *e);
@@ -17,6 +51,7 @@ int alterarProduto(Estoque *e, int id);
 
 // Auxiliares do cadastro
 int validar(char *t, int op);
+void limpa_buffer(void); 
 
 // Tabela hash
 Tab_Hash *inicializarHash(int cap);  
@@ -29,16 +64,64 @@ void destruirHash(Tab_Hash **h);
 // Função Auxiliar para Ordenação e Busca
 Produto **criarVetorEstoque(Estoque *e);
 
-// Ordenação
+// ---------------------- MODULO DE ORDENAÇÕES --------------------------
 void insertionSort(Produto **vetor, int n);
 void mergeSort(Produto **vetor, int n);
 void heapSort(Produto **vetor, int n);
 
-// Buscas
+// ----------------------- MODULO DE BUSCAS -----------------------------
 
-//precisa criar uma função de busca que reúna os 3 + a busca Hash (parte ja feita pela vitoria)
-Produto *buscaSequencial(Produto **v, int n, int id);
-Produto *buscaBinaria(Produto **v, int n, int id);
-Produto *buscaPorSalto(Produto **v, int n, int id);
+typedef struct {
+    long comparacoes;      //comparações entre ids
+    long nos_visitados;    //so usado na hash
+    int  reconstruiu;      //1 se a consulta precisou reconstruir o índice ordenado
+} Metricas;
+
+//metodo de busca: um inteiro com nomes dados por #define
+typedef int MetodoBusca;
+
+#define BUSCA_SEQUENCIAL 0   //percorre a lista principal, sem índice
+#define BUSCA_BINARIA    1   //exige vetor ordenado por id
+#define BUSCA_SALTO      2   //exige vetor ordenado por id
+#define BUSCA_HASH       3   //usa a tabela hash do estoque
+
+#define N_METODOS 4
+
+const char *nomeMetodo(MetodoBusca m);
+
+ //representacao ordenada por id
+typedef struct {
+    Produto **vet;   //vetor de ponteiros ordenado por id crescente
+    int n;           //quantidade de elementos
+    long versao;     //versão do estoque usada para construir
+    int valido;      //0 = precisa reconstruir antes de usar
+} IndiceId;
+
+void indiceInicializar(IndiceId *ix);
+int  indiceReconstruir(IndiceId *ix, Estoque *e);              //1 ok 0 falha de memória
+int  indiceEstaValido(const IndiceId *ix, const Estoque *e);   //confere a versão
+void indiceLiberar(IndiceId *ix);
+
+// Algoritmos de busca do Lojestoque.c
+Produto *buscaSequencialLista(const Estoque *e, int id);       //direto na coleção
+Produto *buscaSequencial(Produto **v, int n, int id);          //sobre vetor (qualquer ordem)
+Produto *buscaBinaria(Produto **v, int n, int id);            //pre condicao: v ordenado por id
+Produto *buscaPorSalto(Produto **v, int n, int id);           //pre condicao: v ordenado por id 
+
+int consultarProduto(Estoque *e, IndiceId *ix, MetodoBusca met, int id,
+                     Produto **out);
+
+
+ //algoritmos de busca p/ experimentação
+Produto *buscaSequencialLista_exp(const Estoque *e, int id, Metricas *m);       //direto na coleção
+Produto *buscaSequencial_exp(Produto **v, int n, int id, Metricas *m);          //sobre vetor (qualquer ordem)
+Produto *buscaBinaria_exp(Produto **v, int n, int id, Metricas *m);            //pre condicao: v ordenado por id
+Produto *buscaPorSalto_exp(Produto **v, int n, int id, Metricas *m);           //pre condicao: v ordenado por id
+Produto *buscaHashEstoque_exp(const Estoque *e, int id, Metricas *m);          //usa a hash do estoque
+int consultarProduto_exp(Estoque *e, IndiceId *ix, MetodoBusca met, int id,
+                     Produto **out, Metricas *m);
+
+//------------------- LEITURA DE ARQUIVO CSV -------------------------
+int carregarCSV(Estoque *e, const char *arquivo);
 
 #endif
