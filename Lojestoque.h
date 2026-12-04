@@ -1,6 +1,11 @@
 # ifndef LOJESTOQUE_H
 # define LOJESTOQUE_H
 
+// para os relatórios 
+#define ORD_INSERTION 1
+#define ORD_MERGE     2
+#define ORD_HEAP      3
+
 typedef struct tabela_hash Tab_Hash;
 typedef struct no_Hash NoHash;
 typedef struct estoque Estoque;
@@ -34,6 +39,7 @@ void insertionSort(Produto **vetor, int n);
 void mergeSort(Produto **vetor, int n);
 void heapSort(Produto **vetor, int n);
 
+int gerarRelatorio(Estoque *e, int metodo, const char *arquivoCSV);
 // Buscas
 
 //precisa criar uma função de busca que reúna os 3 + a busca Hash (parte ja feita pela vitoria)
