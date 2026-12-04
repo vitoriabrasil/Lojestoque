@@ -112,7 +112,8 @@ int consultarProduto(Estoque *e, IndiceId *ix, MetodoBusca met, int id,
                      Produto **out);
 
 
- //algoritmos de busca p/ experimentação
+ //algoritmos p/ experimentação
+
 Produto *buscaSequencialLista_exp(const Estoque *e, int id, Metricas *m);       //direto na coleção
 Produto *buscaSequencial_exp(Produto **v, int n, int id, Metricas *m);          //sobre vetor (qualquer ordem)
 Produto *buscaBinaria_exp(Produto **v, int n, int id, Metricas *m);            //pre condicao: v ordenado por id
@@ -121,7 +122,12 @@ Produto *buscaHashEstoque_exp(const Estoque *e, int id, Metricas *m);          /
 int consultarProduto_exp(Estoque *e, IndiceId *ix, MetodoBusca met, int id,
                      Produto **out, Metricas *m);
 
+
+
 //------------------- LEITURA DE ARQUIVO CSV -------------------------
 int carregarCSV(Estoque *e, const char *arquivo);
+
+//------------------ FUNÇÃO PARA EXPERIMENTOS ------------------------
+void executarExperimentos(void);
 
 #endif

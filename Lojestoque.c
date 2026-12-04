@@ -22,6 +22,7 @@ struct tabela_hash
     NoHash **baldes; // vetor de ponteiros para as listas de colisões
     int capacidade;  // número de baldes
     int quantidade;  // igual ao n_itens
+    int colisoes;
 };
 
 struct produto
@@ -47,6 +48,7 @@ struct estoque
 };
 
 //=============================================================================================================
+
 Estoque *criar_estoque_cap(int cap){
     Estoque *e = malloc(sizeof(Estoque));
     if(!e) return NULL;
@@ -66,6 +68,11 @@ Estoque *criar_estoque_cap(int cap){
 
     return e;
 }
+
+Estoque *criar_estoque(void) {
+    return criar_estoque_cap(CAPACIDADE);
+}
+
 
 void destruir_estoque(Estoque **e){
     if(!e ||!(*e)) return; 
@@ -444,6 +451,7 @@ Tab_Hash *inicializarHash(int cap){
 
     h->capacidade = cap;
     h->quantidade = 0;
+    h->colisoes = 0;
 
     return h;
 }
@@ -472,6 +480,10 @@ int inserirHash(Tab_Hash *h, Produto *p){
 
     NoHash *novo = malloc(sizeof(NoHash));
     if(!novo) return 0;
+
+    if (h->baldes[pos] != NULL) {
+        h->colisoes++;  //contabilizando colisões
+    }
 
     novo->produto = p; // nó aponta para o produto p
 
@@ -584,7 +596,7 @@ void destruirHash(Tab_Hash **h){
     *h = NULL;
 }
 
-//=====================================Ordenação e Busca=========================================
+//===================================== Ordenação =========================================
 
 Produto **criarVetorEstoque(Estoque *e)
 {
@@ -605,8 +617,6 @@ Produto **criarVetorEstoque(Estoque *e)
 
     return v;
 }
-
-// Ordenação -> a emissão do relatório tbm precisa permitir escolher a ordenação
 
 void insertionSort(Produto **vetor, int n){
 
@@ -699,9 +709,7 @@ void heapSort(Produto **vetor, int n){
     }
 }
 
-// Buscas -> implementadas em Buscas.c (Roger)
-
-//=====================================[Roger] Pontes para o módulo de buscas==========================
+//===================================== Pontes para o módulo de buscas ==========================
 // Como "struct produto" e "struct estoque" são opacas (só existem neste .c), os outros módulos
 // precisam de funções-ponte para ler os campos. Tudo abaixo é SÓ LEITURA ou inserção controlada.
 
@@ -763,7 +771,7 @@ int inserirProdutoComId(Estoque *e, int id, const char *nome, const char *tam,
     return 1;
 }
 
-//buscas
+//================================= BUSCAS =====================================
 
 const char *nomeMetodo(MetodoBusca m){
     switch(m){
@@ -893,7 +901,7 @@ int consultarProduto(Estoque *e, IndiceId *ix, MetodoBusca met, int id,
             break;
 
         case BUSCA_HASH:
-            r = buscarHash(e,id);
+            r = buscarHash(e->hash,id);
             break;
 
         case BUSCA_BINARIA: //utiliza o mesmo código que o BUSCA_SALTO
@@ -913,6 +921,166 @@ int consultarProduto(Estoque *e, IndiceId *ix, MetodoBusca met, int id,
     *out = r;
     return r ? 1 : 0;
 }
+
+//================== BUSCAS E ORDENAÇÕES VERSÃO EXPERIMENTO ==================
+
+// Igual a buscarHash, mas conta quantos nós da lista do balde foram visitados (para as métricas)
+Produto *buscarHashMedido(Tab_Hash *h, int id, long *nos_visitados){
+    if(nos_visitados) *nos_visitados = 0;
+    if(!h || id < 1 || h->capacidade < 1) return NULL;
+
+    NoHash *tmp = h->baldes[id % h->capacidade];
+    while(tmp != NULL){
+        if(nos_visitados) (*nos_visitados)++;
+        if(tmp->produto->id == id) return tmp->produto;
+        tmp = tmp->prox;
+    }
+    return NULL;
+}
+
+// Estatísticas da hash: fator de carga real, colisões, maior cadeia
+// Definição de colisão adotada: uma inserção que cai num balde JÁ ocupado.
+// Logo, colisões = N - (nº de baldes ocupados).
+int estatisticasHash(const Tab_Hash *h, EstatHash *s){
+    if(!h || !s) return 0;
+
+    s->capacidade = h->capacidade;
+    s->quantidade = h->quantidade;
+    s->baldes_ocupados = 0;
+    s->maior_cadeia = 0;
+
+    for(int i = 0; i < h->capacidade; i++){
+        int len = 0;
+        for(NoHash *t = h->baldes[i]; t != NULL; t = t->prox) len++;
+        if(len > 0) s->baldes_ocupados++;
+        if(len > s->maior_cadeia) s->maior_cadeia = len;
+    }
+
+    s->fator_carga = (double)h->quantidade / (double)h->capacidade;
+    s->colisoes = h->quantidade - s->baldes_ocupados;   // "estrutural": calculada olhando a tabela AGORA
+    s->colisoes_contador = h->colisoes;                  // contador da Vitória: histórico acumulado de inserções
+    return 1;
+}
+
+//buscas
+
+//pequeno helper que soma n comparações nas métricas se for necessario
+static void conta(Metricas *m, long n){
+    if(m) m->comparacoes += n;
+}
+
+Produto *buscaSequencialLista_exp(const Estoque *e, int id, Metricas *m){
+    for(Produto *p = estoque_primeiro(e); p != NULL; p = produto_proximo(p)){
+        conta(m, 1);
+        if(produto_id(p) == id) return p;
+    }
+    return NULL;
+}
+
+Produto *buscaSequencial_exp(Produto **v, int n, int id, Metricas *m){
+    if(!v) return NULL;
+    for(int i = 0; i < n; i++){
+        conta(m, 1);
+        if(produto_id(v[i]) == id) return v[i];
+    }
+    return NULL;
+}
+
+ //busca binária
+Produto *buscaBinaria_exp(Produto **v, int n, int id, Metricas *m){
+    if(!v || n <= 0) return NULL;
+
+    int lo = 0, hi = n - 1;
+    while(lo <= hi){
+        int meio = lo + (hi - lo) / 2;  //evita overflow de lo+hi
+        int idm = produto_id(v[meio]);
+        conta(m, 1);  
+        if(idm == id) return v[meio];
+        if(idm < id)  lo = meio + 1;
+        else          hi = meio - 1;
+    }
+    return NULL;
+}
+
+ //busca por salto 
+Produto *buscaPorSalto_exp(Produto **v, int n, int id, Metricas *m){
+    if(!v || n <= 0) return NULL;
+
+    int salto = (int)sqrt((double)n);
+    if(salto < 1) salto = 1;
+
+    int ini = 0;              //início do bloco candidato
+    int fim = salto;          //fim do bloco
+    if(fim > n) fim = n;
+
+    //na primeira fase vai olhar o último do bloco
+    while(1){
+        conta(m, 1);
+        if(produto_id(v[fim - 1]) >= id) break;   //se existir chave esta nesse bloco
+        if(fim == n) return NULL;                 //passou do ultimo se torna ausente
+        ini = fim;
+        fim += salto;
+        if(fim > n) fim = n;
+    }
+
+    //na fase 2 e feita uma busca linear dentro do bloco
+    for(int i = ini; i < fim; i++){
+        int idi = produto_id(v[i]);
+        conta(m, 1);
+        if(idi == id) return v[i];
+        if(idi > id)  return NULL;
+    }
+    return NULL;
+}
+
+ //busca hash 
+Produto *buscaHashEstoque_exp(const Estoque *e, int id, Metricas *m){
+    long nos = 0;
+    Produto *p = buscarHashMedido(estoque_hash(e), id, &nos);
+    if(m){
+        m->nos_visitados += nos;
+        m->comparacoes   += nos;   //cada nóo visitado e igual a um confronto de id
+    }
+    return p;
+}
+
+ //funcao unificada
+int consultarProduto_exp(Estoque *e, IndiceId *ix, MetodoBusca met, int id,
+                     Produto **out, Metricas *m){
+    if(out) *out = NULL;
+    if(!e || !out) return -1;
+
+    Produto *r = NULL;
+
+    switch(met){
+        case BUSCA_SEQUENCIAL:
+            r = buscaSequencialLista_exp(e, id, m);
+            break;
+
+        case BUSCA_HASH:
+            r = buscaHashEstoque_exp(e, id, m);
+            break;
+
+        case BUSCA_BINARIA:
+        case BUSCA_SALTO:
+            if(!ix) return -1;
+            if(!indiceEstaValido(ix, e)){
+                if(!indiceReconstruir(ix, e)) return -1;
+                if(m) m->reconstruiu = 1;
+            }
+            r = (met == BUSCA_BINARIA) ? buscaBinaria_exp(ix->vet, ix->n, id, m)
+                                       : buscaPorSalto_exp(ix->vet, ix->n, id, m);
+            break;
+
+        default:
+            return -1;
+    }
+
+    *out = r;
+    return r ? 1 : 0;
+}
+
+//=============================== LEITURA CSV ===============================
 
 int carregarCSV(Estoque *e, const char *arquivo){
     if (!e ||!arquivo) return -1;
