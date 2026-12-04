@@ -701,6 +701,59 @@ void heapSort(Produto **vetor, int n){
     }
 }
 
+// ========= FUNCAO PARA GERAR RELATORIOS =======
+int gerarRelatorio(Estoque *e, int metodo, const char *arquivoCSV){
+    if (e == NULL) return 0;
+    if (metodo < ORD_INSERTION || metodo > ORD_HEAP) return 0;   
+
+    if (e->n_itens == 0){
+        printf("Estoque vazio: nada para relatar.\n");
+        return 1;                                    
+    }
+
+    Produto **v = criarVetorEstoque(e);
+    if (v == NULL){
+        fprintf(stderr, "Erro: falha de alocacao no relatorio.\n");
+        return 0;
+    }
+
+    switch (metodo){
+        case ORD_INSERTION: insertionSort(v, e->n_itens); break;
+        case ORD_MERGE:     mergeSort(v, e->n_itens);     break;
+        case ORD_HEAP:      heapSort(v, e->n_itens);      break;
+    }
+
+    // ---- Saída na tela ----
+    printf("\n%-5s %-20s %-10s %-8s %10s %6s\n",
+           "ID", "Nome", "Categoria", "Tamanho", "Preco", "Qtd");
+    for (int i = 0; i < e->n_itens; i++){
+        printf("%-5d %-20s %-10s %-8s %10.2f %6d\n",
+               v[i]->id, v[i]->nome_prod, v[i]->categoria,
+               v[i]->tamanho, v[i]->preco, v[i]->qtd);
+    }
+
+    // ---- Exportação opcional ----
+    if (arquivoCSV != NULL){
+        FILE *f = fopen(arquivoCSV, "w");
+        if (f == NULL){
+            printf("Erro ao abrir o arquivo %s.\n", arquivoCSV);
+            free(v);
+            return 0;
+        }
+
+        fprintf(f, "id,nome,categoria,tamanho,preco,qtd\n");
+        for (int i = 0; i < e->n_itens; i++){
+            fprintf(f, "%d,\"%s\",%s,%s,%.2f,%d\n",
+                    v[i]->id, v[i]->nome_prod, v[i]->categoria,
+                    v[i]->tamanho, v[i]->preco, v[i]->qtd);
+        }
+        fclose(f);
+    }
+
+    free(v);          // libera só o vetor, nunca os produtos
+    return 1;
+}
+
 // Buscas -> no main.c, deve existir uma interface que permita que o usuário escolha entre as buscas
 Produto *buscaSequencial(Produto **v, int n, int id);
 Produto *buscaBinaria(Produto **v, int n, int id);
