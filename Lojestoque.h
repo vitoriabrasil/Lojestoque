@@ -145,6 +145,8 @@ int consultarProduto_exp(Estoque *e, IndiceId *ix, MetodoBusca met, int id,
 
 //------------------- LEITURA DE ARQUIVO CSV -------------------------
 int carregarCSV(Estoque *e, const char *arquivo);
+// Grava a base no mesmo formato que carregarCSV lê. Devolve nº de produtos gravados (0 = base vazia) ou -1.
+int exportarCSV(const Estoque *e, const char *arquivo);
 
 //------------------ FUNÇÃO PARA EXPERIMENTOS ------------------------
 void executarExperimentos(void);
