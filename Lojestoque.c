@@ -735,7 +735,9 @@ void mergeSort(Produto **vetor, int n){ mergeSortPor(vetor, n, ORD_PRECO, NULL);
 void heapSort(Produto **vetor, int n){ heapSortPor(vetor, n, ORD_PRECO, NULL); }
 
 
-// ========= FUNCAO PARA GERAR RELATORIOS =======
+// ========= FUNCAO PARA GERAR RELATORIOS ===============================================
+
+
 int gerarRelatorio(Estoque *e, int metodo, const char *arquivoCSV){
     if (e == NULL) return 0;
     if (metodo < ORD_INSERTION || metodo > ORD_HEAP) return 0;   
@@ -1243,4 +1245,44 @@ int carregarCSV(Estoque *e, const char *arquivo){
     fclose(arq);
 
     return carregados; //numero de itens carregados com sucesso
+}
+
+// ========================= exportação da base em CSV =======================
+
+static int nome_cabe_no_csv(const char *nome){
+    return nome[0] != '\0' && strchr(nome, ',') == NULL;
+}
+
+int exportarCSV(const Estoque *e, const char *arquivo){
+    if(!e || !arquivo) return -1;
+
+    // confere tudo ANTES de abrir o arquivo, para não deixar um arquivo pela metade
+    for(const Produto *p = e->head; p != NULL; p = p->prox){
+        if(!nome_cabe_no_csv(p->nome_prod)){
+            printf("Exportacao cancelada: o nome do produto de ID %d esta vazio ou contem virgula.\n", p->id);
+            return -1;
+        }
+    }
+
+    FILE *f = fopen(arquivo, "w");
+    if(!f){
+        printf("Erro ao criar o arquivo CSV.\n");
+        return -1;
+    }
+
+    fprintf(f, "id,nome,tamanho,categoria,preco,qtd\n");
+
+    int gravados = 0;
+    for(const Produto *p = e->head; p != NULL; p = p->prox){
+        fprintf(f, "%d,%s,%s,%s,%.2f,%d\n",
+                p->id, p->nome_prod, p->tamanho, p->categoria, p->preco, p->qtd);
+        gravados++;
+    }
+
+    int erro_escrita = ferror(f);        // ex.: disco cheio
+    if(fclose(f) != 0 || erro_escrita){
+        printf("Erro ao gravar o arquivo CSV.\n");
+        return -1;
+    }
+    return gravados;
 }
