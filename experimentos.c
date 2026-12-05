@@ -1132,8 +1132,17 @@ static int roda_testes(void){
     teste_ord_nao_altera_estoque();
     teste_ord_id_serve_para_busca();
 
+    teste_ord_id_serve_para_busca();
+    int total_ord = total, falhas_ord = falhas;
+ 
+    printf("\n--- EXPORTACAO CSV ---\n");
+    teste_csv_ida_e_volta();
+    teste_csv_base_vazia();
+    teste_csv_invalidos();
+
     printf("\nbusca/hash: %d verificacoes, %d falha(s)\n", total_busca, falhas_busca);
     printf("ordenacao:  %d verificacoes, %d falha(s)\n", total - total_busca, falhas - falhas_busca);
+    printf("csv:        %d verificacoes, %d falha(s)\n", total - total_ord, falhas - falhas_ord);
     printf("\n%d verificacoes, %d falha(s)\n", total, falhas);
     return falhas == 0 ? 0 : 1;
 }
