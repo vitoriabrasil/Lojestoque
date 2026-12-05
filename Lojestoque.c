@@ -639,19 +639,23 @@ static int criterioValido(int criterio){
 }
 
 
-void insertionSortPor(Produto **vetor, int n, int criterio, Metricas *m){
+void insertionSortPor(Produto **vetor, int n, int criterio, Metricas *met){
     if (vetor == NULL || n < 2 || !criterioValido(criterio)) return;
 
     for (int i = 1; i < n; i++)
     {
         Produto *chave = vetor[i];
+        if (met != NULL) met->movimentacoes++;
+
         int j = i - 1;
         // desloca para a direita quem vem DEPOIS da chave
-        while(j >= 0 && vemAntes(chave, vetor[j], criterio, m)){
+        while(j >= 0 && vemAntes(chave, vetor[j], criterio, met)){
             vetor[j+1] = vetor[j];
+            if (met != NULL) met->movimentacoes++;
             j--;
         }
         vetor[j+1] = chave;
+        if (met != NULL) met->movimentacoes++;
     }
 }
 
@@ -661,12 +665,25 @@ static void merge(Produto **v, Produto **aux, int l, int m, int r, int criterio,
 
     while (i <= m && j <= r){
         if (vemAntes(v[j], v[i], criterio, met)) aux[k++] = v[j++];
-        else                                aux[k++] = v[i++];
-    }
-    while (i <= m) aux[k++] = v[i++];
-    while (j <= r) aux[k++] = v[j++];
+        else aux[k++] = v[i++];
 
-    for (k = l; k <= r; k++) v[k] = aux[k];
+        if (met != NULL) met->movimentacoes++;
+    }
+
+    while (i <= m){
+        aux[k++] = v[i++];
+        if (met != NULL) met->movimentacoes++;
+    } 
+
+    while (j <= r) {
+        aux[k++] = v[j++];
+        if (met != NULL) met->movimentacoes++;
+    } 
+
+    for (k = l; k <= r; k++){
+        v[k] = aux[k];
+        if (met != NULL) met->movimentacoes++;
+    } 
 }
 
 static void merge_sort(Produto **v, Produto **aux, int l, int r, int criterio, Metricas *met){
@@ -706,6 +723,7 @@ static void siftDown(Produto **v, int i, int tam, int criterio, Metricas *met){
         Produto *tmp = v[i];
         v[i] = v[maior];
         v[maior] = tmp;
+        if (met != NULL) met->movimentacoes += 3;
 
         i = maior;
     }
@@ -721,6 +739,7 @@ void heapSortPor(Produto **vetor, int n, int criterio, Metricas *met){
         Produto *tmp = vetor[0];
         vetor[0] = vetor[fim];
         vetor[fim] = tmp;
+        if (met != NULL) met->movimentacoes += 3;
 
         siftDown(vetor, 0, fim, criterio, met);
     }
@@ -1046,7 +1065,8 @@ int consultarProduto(Estoque *e, IndiceId *ix, MetodoBusca met, int id,
             else {
                 r = buscaPorSalto(ix->vet, ix->n, id);
             }
-
+            break;
+            
         default:
             return -1;
     }

@@ -68,6 +68,7 @@ Produto **criarVetorEstoque(Estoque *e);
 
 typedef struct {
     long comparacoes;      //comparações entre ids
+    long movimentacoes;    //contabiliza movimentações -> distinguir cópias de elementos de trocas realizadas usando uma variável temporária
     long nos_visitados;    //so usado na hash
     int  reconstruiu;      //1 se a consulta precisou reconstruir o índice ordenado
 } Metricas;
