@@ -16,7 +16,4 @@ três ordenações (Insertion, Merge, Heapsort) e quatro buscas (sequencial, bin
 
 Requisitos: gcc, make, python3 com matplotlib.
 
-## A preencher pelo grupo
-- Formato do CSV, funções e decisões de projeto (hash, capacidade, fator de carga)
-- Análise de complexidade e corretude, resultados e limitações
-- Contribuição de cada integrante e fontes/ferramentas usadas
+
