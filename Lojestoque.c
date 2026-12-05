@@ -145,7 +145,7 @@ int cadastrarProduto(Estoque *e){
     valido = (leitura == 1 && validar(novo->tamanho, TAMANHO));
 
     if (!valido) {
-        printf("Tamanho inválido! Tente novamente.\n");
+        printf("Tamanho invalido! Tente novamente.\n");
         limpa_buffer();
         continue;
     }
@@ -158,7 +158,7 @@ int cadastrarProduto(Estoque *e){
 
     // -------------Definindo categoria de roupa
     do {
-    printf("Categoria (Calça, Camiseta, Saia, Short, Blusa, Íntimo): ");
+    printf("Categoria (Calca, Camiseta, Saia, Short, Blusa, Intimo): ");
 
     leitura = scanf("%8s", novo->categoria);
 
@@ -169,7 +169,7 @@ int cadastrarProduto(Estoque *e){
 
     valido = (leitura == 1 && validar(novo->categoria, CATEGORIA));
     if (!valido) {
-        printf("Categoria inválida! Tente novamente.\n");
+        printf("Categoria invalida! Tente novamente.\n");
         limpa_buffer();
         continue;
     }
@@ -180,7 +180,7 @@ int cadastrarProduto(Estoque *e){
 
     // ------------Registrando preço
     do{
-        printf("Preço: R$");
+        printf("Preco: R$");
         leitura = scanf("%f", &novo->preco);
 
         if(leitura == EOF){  // caso a entrada termine inesperadamente
@@ -189,13 +189,13 @@ int cadastrarProduto(Estoque *e){
         }
 
         if(leitura != 1){
-            printf("Entrada inválida! Digite um número.\n");
+            printf("Entrada invalida! Digite um numero.\n");
             limpa_buffer();
             continue;
         }
 
-        if(novo->preco < 0){
-            printf("Preço inválido! Tente novamente.\n");
+        if(novo->preco <= 0){
+            printf("Preço invalido! Tente novamente.\n");
         }
 
     }while(leitura != 1 || novo->preco < 0);
@@ -211,13 +211,13 @@ int cadastrarProduto(Estoque *e){
         }
 
         if(leitura != 1){
-            printf("Entrada inválida! Digite um número inteiro.\n");
+            printf("Entrada invalida! Digite um numero inteiro.\n");
             limpa_buffer();
             continue;
         }
 
         if(novo->qtd < 0){
-            printf("Quantidade inválida! Tente novamente.\n");
+            printf("Quantidade invalida! Tente novamente.\n");
         }
 
     }while(leitura != 1 || novo->qtd < 0);
@@ -280,7 +280,7 @@ int alterarProduto(Estoque *e, int id){
     Produto *alt = buscarHash(e->hash, id);
     if (alt == NULL) return 0;
 
-    printf("Deseja alterar qual informação?\n(0) Nome do cadastro do produto\n(1) Tamanho\n(2) Categoria\n(3) Preço\n(4) Quantidade\nDigite o número correspondente: ");
+    printf("\nDeseja alterar qual informacao?\n(0) Nome do cadastro do produto\n(1) Tamanho\n(2) Categoria\n(3) Preco\n(4) Quantidade\nDigite o numero correspondente: ");
     int op = -1, leitura, valido;   // [Roger] op começa em -1: se a leitura falhar, não fica lixo de memória
 
     do{
@@ -288,7 +288,7 @@ int alterarProduto(Estoque *e, int id){
         if (leitura == EOF) return 0; //caso de algum erro na leitura da operação
         if (leitura != 1){   // era "== -1" (igual ao EOF, já tratado acima): letras no menu caíam no switch com op lixo
             op = -1;
-            printf("Opção inválida! Tente novamente.\n");
+            printf("Opcao invalida! Tente novamente.\n");
             limpa_buffer();
             continue;
         }
@@ -322,7 +322,7 @@ int alterarProduto(Estoque *e, int id){
                     valido = (leitura == 1 && validar(alt->tamanho, TAMANHO));
 
                     if (!valido) {
-                        printf("Tamanho inválido! Tente novamente.\n");
+                        printf("Tamanho invalido! Tente novamente.\n");
                         limpa_buffer();
                         continue;
                     }
@@ -335,7 +335,7 @@ int alterarProduto(Estoque *e, int id){
 
             case 2: // Categoria
                 do{
-                    printf("Categoria (Calça, Camiseta, Saia, Short, Blusa, Íntimo): ");
+                    printf("Categoria (Calca, Camiseta, Saia, Short, Blusa, Intimo): ");
                     leitura = scanf("%8s", alt->categoria);
 
                     if (leitura == EOF) return 0;
@@ -343,7 +343,7 @@ int alterarProduto(Estoque *e, int id){
                     valido = (leitura == 1 && validar(alt->categoria, CATEGORIA));
 
                     if (!valido) {
-                        printf("Categoria inválida! Tente novamente.\n");
+                        printf("Categoria invalida! Tente novamente.\n");
                         limpa_buffer();
                         continue;
                     }
@@ -356,17 +356,17 @@ int alterarProduto(Estoque *e, int id){
 
             case 3: // Preço
                 do {
-                    printf("Preço: R$");
+                    printf("Preco: R$");
                     leitura = scanf("%f", &alt->preco);
 
                     if (leitura != 1) {
-                        printf("Entrada inválida!\n");
+                        printf("Entrada invalida!\n");
                         limpa_buffer();
                         continue;
                     }
 
-                    if (alt->preco < 0) {
-                        printf("Preço inválido!\n");
+                    if (alt->preco <= 0) {
+                        printf("Preco invalido!\n");
                     }
 
                 } while (leitura != 1 || alt->preco < 0);
@@ -379,13 +379,13 @@ int alterarProduto(Estoque *e, int id){
                     leitura = scanf("%d", &alt->qtd);
 
                     if (leitura != 1) {
-                        printf("Entrada inválida!\n");
+                        printf("Entrada invalida!\n");
                         limpa_buffer();
                         continue;
                     }
 
                     if (alt->qtd < 0) {
-                        printf("Quantidade inválida!\n");
+                        printf("Quantidade invalida!\n");
                     }
 
                 } while (leitura != 1 || alt->qtd < 0);
@@ -393,7 +393,7 @@ int alterarProduto(Estoque *e, int id){
                 break;
 
             default:
-                printf("Opção Inválida, tente novamente!\nDigite o número correspondente: ");
+                printf("Opcao Invalida, tente novamente!\nDigite o numero correspondente: ");
         }
     }while((op < 0) || (op > 4));
 
@@ -415,7 +415,7 @@ int validar(char *t, int op){
         }
 
         case CATEGORIA:{
-            char categorias[6][9] = {"Calça", "Camiseta", "Saia", "Short", "Blusa", "Íntimo"};
+            char categorias[6][9] = {"Calca", "Camiseta", "Saia", "Short", "Blusa", "Intimo"};
             for (int i = 0; i < 6; i++) {
                 if (strcmp(t, categorias[i]) == 0) {
                     return 1;
@@ -656,7 +656,6 @@ void insertionSortPor(Produto **vetor, int n, int criterio, Metricas *m){
 }
 
 
-
 static void merge(Produto **v, Produto **aux, int l, int m, int r, int criterio, Metricas *met){
     int i = l, j = m + 1, k = l;
 
@@ -734,7 +733,6 @@ void insertionSort(Produto **vetor, int n){ insertionSortPor(vetor, n, ORD_PRECO
 void mergeSort(Produto **vetor, int n){ mergeSortPor(vetor, n, ORD_PRECO, NULL); }
 void heapSort(Produto **vetor, int n){ heapSortPor(vetor, n, ORD_PRECO, NULL); }
 
-
 // ========= FUNCAO PARA GERAR RELATORIOS ===============================================
 
 
@@ -789,6 +787,7 @@ int gerarRelatorio(Estoque *e, int metodo, const char *arquivoCSV){
     free(v);          
     return 1;
 }
+
 
 //===================================== Pontes para o módulo de buscas ==========================
 // Como "struct produto" e "struct estoque" são opacas (só existem neste .c), os outros módulos
@@ -980,7 +979,41 @@ Produto *buscaPorSalto(Produto **v, int n, int id){
     return NULL;
 }
 
+// Em casos de consulta por busca binária ou por salto, é preciso ordenar o vetor em ordem crescente primeiro, então, criamos uma função auxiliar para isso
+static int indicePrepararBusca(IndiceId *ix, Estoque *e) {
+    if (!ix || !e) return 0;
 
+    // Reconstrói o índice se estiver desatualizado
+    if (!indiceEstaValido(ix, e)) {
+        if (!indiceReconstruir(ix, e)) {
+            return 0;
+        }
+    }
+
+    // Verifica se os IDs estão ordenados
+    int ordenado = 1;
+
+    for (int i = 1; i < ix->n; i++) {
+        if (produto_id(ix->vet[i - 1]) >= produto_id(ix->vet[i])) {
+            ordenado = 0;
+            break;
+        }
+    }
+
+    // Ordena somente se necessário
+    if (!ordenado) {
+        mergeSortPor(ix->vet, ix->n, ORD_ID, NULL);
+
+        // Confere se a ordenação foi concluída
+        for (int i = 1; i < ix->n; i++) {
+            if (produto_id(ix->vet[i - 1]) >= produto_id(ix->vet[i])) {
+                return 0;
+            }
+        }
+    }
+
+    return 1;
+}
 
  //funcao unificada
 int consultarProduto(Estoque *e, IndiceId *ix, MetodoBusca met, int id,
@@ -1002,12 +1035,17 @@ int consultarProduto(Estoque *e, IndiceId *ix, MetodoBusca met, int id,
         case BUSCA_BINARIA: //utiliza o mesmo código que o BUSCA_SALTO
         case BUSCA_SALTO:
             if(!ix) return -1;
-            if(!indiceEstaValido(ix, e)){
-                if(!indiceReconstruir(ix, e)) return -1;
+            // Prepara o índice somente para esses métodos
+            if (!indicePrepararBusca(ix, e)) {
+                return -1;
             }
-            r = (met == BUSCA_BINARIA) ? buscaBinaria(ix->vet, ix->n, id)
-                                       : buscaPorSalto(ix->vet, ix->n, id);
-            break;
+
+            if (met == BUSCA_BINARIA) {
+                r = buscaBinaria(ix->vet, ix->n, id);
+            }
+            else {
+                r = buscaPorSalto(ix->vet, ix->n, id);
+            }
 
         default:
             return -1;
