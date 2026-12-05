@@ -1,6 +1,4 @@
 #include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 #include "Lojestoque.h"
 
 #define CADASTRO 1
@@ -18,22 +16,22 @@ int main (){
 
     IndiceId indice;
     indiceInicializar(&indice);
-
-    printf("=============MENU==============\n");
-    printf("(1) Cadastro de lote de produto\n");
-    printf("(2) Alterar informações de produto\n");
-    printf("(3) Remover lote do estoque\n");
-    printf("(4) Buscar informações de lote\n");
-    printf("(5) Importar base CSV\n");
-    printf("(6) Exportar base CSV\n");
-    printf("(7) Emitir Relatório\n");
-    printf("(8) Realizar experimentos\n");
-    printf("(9) Sair\n");
-    printf("==============================\n");
-    printf("Digite a opção desejada: ");
     
     int out = 0, id;
     do{
+        printf("=============MENU==============\n");
+        printf("(1) Cadastro de lote de produto\n");
+        printf("(2) Alterar informacoes de produto\n");
+        printf("(3) Remover lote do estoque\n");
+        printf("(4) Buscar informacoes de lote\n");
+        printf("(5) Importar base CSV\n");
+        printf("(6) Exportar base CSV\n");
+        printf("(7) Emitir Relatorio\n");
+        printf("(8) Realizar experimentos\n");
+        printf("(9) Sair\n");
+        printf("==============================\n");
+        printf("Digite a opcao desejada: ");
+
         int op;
         scanf("%d",&op);
         limpa_buffer();
@@ -93,7 +91,7 @@ int main (){
                     printf("Tamanho: %s\n", produto_tamanho(p));
                     printf("Categoria: %s\n", produto_categoria(p));
                     printf("Preço: R$ %.2f\n", produto_preco(p));
-                    printf("Quantidade: %d\n", produto_qtd(p));
+                    printf("Quantidade: %d\n\n", produto_qtd(p));
                 }
                 else if(resultado == 0){
                     printf("\nProduto não encontrado!\n");
@@ -107,7 +105,7 @@ int main (){
             case IMPORTAR:
                 char arquivo[100];
 
-                printf("Digite o nome do arquivo .csv: ");
+                printf("Digite o nome do arquivo .csv (colocar .csv no final): ");
 
                 scanf("%99s", arquivo);
                 limpa_buffer();
@@ -123,23 +121,96 @@ int main (){
                 
                 break;
 
-            case EXPORTAR:
-                break;
+            case EXPORTAR: {
+                char arquivo[100];
 
-            case EMITIR:
-                break;
+                printf("Digite o nome do arquivo .csv a ser criado (colocar .csv no final): ");
 
-            case REALIZAR:
+                if (scanf("%99s", arquivo) != 1) {
+                    limpa_buffer();
+                    printf("Nome de arquivo invalido.\n");
+                    break;
+                }
+
+                limpa_buffer();
+
+                int gravados = exportarCSV(e, arquivo);
+
+                if (gravados == -1) {
+                    printf("Nao foi possivel exportar o estoque.\n");
+                } else {
+                    printf("\nExportacao concluida!\n");
+                    printf("Produtos exportados: %d\n", gravados);
+                }
+
+                break;
+            }
+
+            case EMITIR: {
+                int metodo;
+
+                printf("\n------- Metodos de Ordenacao -------\n");
+                printf("(1) Insertion Sort\n");
+                printf("(2) Merge Sort\n");
+                printf("(3) Heap Sort\n");
+                printf("Escolha o metodo: ");
+
+                if (scanf("%d", &metodo) != 1) {
+                    limpa_buffer();
+                    printf("Entrada invalida.\n");
+                    break;
+                }
+
+                limpa_buffer();
+
+                if (metodo < ORD_INSERTION || metodo > ORD_HEAP) {
+                    printf("Metodo de ordenacao invalido!\n");
+                    break;
+                }
+                
+                char salvar;
+                const char *nomeArquivo = NULL;
+                char arquivo[100];
+
+                printf("Deseja salvar o relatorio em um arquivo .csv? (s/n): ");
+                scanf(" %c", &salvar);
+                limpa_buffer();
+
+                if (salvar == 's' || salvar == 'S') {
+                    printf("Digite o nome do arquivo .csv: ");
+                    scanf("%99s", arquivo);
+                    limpa_buffer();
+
+                    nomeArquivo = arquivo;
+                }
+                else if (salvar != 'n' && salvar != 'N') {
+                    printf("Opcao invalida!\n");
+                    break;
+                }
+
+                if (gerarRelatorio(e, metodo, nomeArquivo)) {
+                    printf("\nRelatorio gerado com sucesso!\n");
+                }
+                else {
+                    printf("\nErro ao gerar relatorio!\n");
+                }
+
+                break;
+            }
+
+            case REALIZAR:  // precisa verificar aqui depois
+                //executarExperimentos();
                 break;
             
             case SAIR:
+                printf("Encerrando o sistema...\n");
+                out = 1;
                 break;
             
             default:
         }
 
     } while(out == 0);
-    
 
     indiceLiberar(&indice);
     destruir_estoque(&e);

@@ -145,7 +145,7 @@ int cadastrarProduto(Estoque *e){
     valido = (leitura == 1 && validar(novo->tamanho, TAMANHO));
 
     if (!valido) {
-        printf("Tamanho inválido! Tente novamente.\n");
+        printf("Tamanho invalido! Tente novamente.\n");
         limpa_buffer();
         continue;
     }
@@ -158,7 +158,7 @@ int cadastrarProduto(Estoque *e){
 
     // -------------Definindo categoria de roupa
     do {
-    printf("Categoria (Calça, Camiseta, Saia, Short, Blusa, Íntimo): ");
+    printf("Categoria (Calca, Camiseta, Saia, Short, Blusa, Intimo): ");
 
     leitura = scanf("%8s", novo->categoria);
 
@@ -169,7 +169,7 @@ int cadastrarProduto(Estoque *e){
 
     valido = (leitura == 1 && validar(novo->categoria, CATEGORIA));
     if (!valido) {
-        printf("Categoria inválida! Tente novamente.\n");
+        printf("Categoria invalida! Tente novamente.\n");
         limpa_buffer();
         continue;
     }
@@ -180,7 +180,7 @@ int cadastrarProduto(Estoque *e){
 
     // ------------Registrando preço
     do{
-        printf("Preço: R$");
+        printf("Preco: R$");
         leitura = scanf("%f", &novo->preco);
 
         if(leitura == EOF){  // caso a entrada termine inesperadamente
@@ -189,13 +189,13 @@ int cadastrarProduto(Estoque *e){
         }
 
         if(leitura != 1){
-            printf("Entrada inválida! Digite um número.\n");
+            printf("Entrada invalida! Digite um numero.\n");
             limpa_buffer();
             continue;
         }
 
-        if(novo->preco < 0){
-            printf("Preço inválido! Tente novamente.\n");
+        if(novo->preco <= 0){
+            printf("Preço invalido! Tente novamente.\n");
         }
 
     }while(leitura != 1 || novo->preco < 0);
@@ -211,13 +211,13 @@ int cadastrarProduto(Estoque *e){
         }
 
         if(leitura != 1){
-            printf("Entrada inválida! Digite um número inteiro.\n");
+            printf("Entrada invalida! Digite um numero inteiro.\n");
             limpa_buffer();
             continue;
         }
 
         if(novo->qtd < 0){
-            printf("Quantidade inválida! Tente novamente.\n");
+            printf("Quantidade invalida! Tente novamente.\n");
         }
 
     }while(leitura != 1 || novo->qtd < 0);
@@ -280,7 +280,7 @@ int alterarProduto(Estoque *e, int id){
     Produto *alt = buscarHash(e->hash, id);
     if (alt == NULL) return 0;
 
-    printf("\nDeseja alterar qual informação?\n(0) Nome do cadastro do produto\n(1) Tamanho\n(2) Categoria\n(3) Preço\n(4) Quantidade\nDigite o número correspondente: ");
+    printf("\nDeseja alterar qual informacao?\n(0) Nome do cadastro do produto\n(1) Tamanho\n(2) Categoria\n(3) Preco\n(4) Quantidade\nDigite o numero correspondente: ");
     int op = -1, leitura, valido;   // [Roger] op começa em -1: se a leitura falhar, não fica lixo de memória
 
     do{
@@ -288,7 +288,7 @@ int alterarProduto(Estoque *e, int id){
         if (leitura == EOF) return 0; //caso de algum erro na leitura da operação
         if (leitura != 1){   // era "== -1" (igual ao EOF, já tratado acima): letras no menu caíam no switch com op lixo
             op = -1;
-            printf("Opção inválida! Tente novamente.\n");
+            printf("Opcao invalida! Tente novamente.\n");
             limpa_buffer();
             continue;
         }
@@ -322,7 +322,7 @@ int alterarProduto(Estoque *e, int id){
                     valido = (leitura == 1 && validar(alt->tamanho, TAMANHO));
 
                     if (!valido) {
-                        printf("Tamanho inválido! Tente novamente.\n");
+                        printf("Tamanho invalido! Tente novamente.\n");
                         limpa_buffer();
                         continue;
                     }
@@ -335,7 +335,7 @@ int alterarProduto(Estoque *e, int id){
 
             case 2: // Categoria
                 do{
-                    printf("Categoria (Calça, Camiseta, Saia, Short, Blusa, Íntimo): ");
+                    printf("Categoria (Calca, Camiseta, Saia, Short, Blusa, Intimo): ");
                     leitura = scanf("%8s", alt->categoria);
 
                     if (leitura == EOF) return 0;
@@ -343,7 +343,7 @@ int alterarProduto(Estoque *e, int id){
                     valido = (leitura == 1 && validar(alt->categoria, CATEGORIA));
 
                     if (!valido) {
-                        printf("Categoria inválida! Tente novamente.\n");
+                        printf("Categoria invalida! Tente novamente.\n");
                         limpa_buffer();
                         continue;
                     }
@@ -356,17 +356,17 @@ int alterarProduto(Estoque *e, int id){
 
             case 3: // Preço
                 do {
-                    printf("Preço: R$");
+                    printf("Preco: R$");
                     leitura = scanf("%f", &alt->preco);
 
                     if (leitura != 1) {
-                        printf("Entrada inválida!\n");
+                        printf("Entrada invalida!\n");
                         limpa_buffer();
                         continue;
                     }
 
-                    if (alt->preco < 0) {
-                        printf("Preço inválido!\n");
+                    if (alt->preco <= 0) {
+                        printf("Preco invalido!\n");
                     }
 
                 } while (leitura != 1 || alt->preco < 0);
@@ -379,13 +379,13 @@ int alterarProduto(Estoque *e, int id){
                     leitura = scanf("%d", &alt->qtd);
 
                     if (leitura != 1) {
-                        printf("Entrada inválida!\n");
+                        printf("Entrada invalida!\n");
                         limpa_buffer();
                         continue;
                     }
 
                     if (alt->qtd < 0) {
-                        printf("Quantidade inválida!\n");
+                        printf("Quantidade invalida!\n");
                     }
 
                 } while (leitura != 1 || alt->qtd < 0);
@@ -393,7 +393,7 @@ int alterarProduto(Estoque *e, int id){
                 break;
 
             default:
-                printf("Opção Inválida, tente novamente!\nDigite o número correspondente: ");
+                printf("Opcao Invalida, tente novamente!\nDigite o numero correspondente: ");
         }
     }while((op < 0) || (op > 4));
 
@@ -415,7 +415,7 @@ int validar(char *t, int op){
         }
 
         case CATEGORIA:{
-            char categorias[6][9] = {"Calça", "Camiseta", "Saia", "Short", "Blusa", "Íntimo"};
+            char categorias[6][9] = {"Calca", "Camiseta", "Saia", "Short", "Blusa", "Intimo"};
             for (int i = 0; i < 6; i++) {
                 if (strcmp(t, categorias[i]) == 0) {
                     return 1;
@@ -732,6 +732,61 @@ void heapSortPor(Produto **vetor, int n, int criterio, Metricas *met){
 void insertionSort(Produto **vetor, int n){ insertionSortPor(vetor, n, ORD_PRECO, NULL); }
 void mergeSort(Produto **vetor, int n){ mergeSortPor(vetor, n, ORD_PRECO, NULL); }
 void heapSort(Produto **vetor, int n){ heapSortPor(vetor, n, ORD_PRECO, NULL); }
+
+// ========= FUNCAO PARA GERAR RELATORIOS ===============================================
+
+
+int gerarRelatorio(Estoque *e, int metodo, const char *arquivoCSV){
+    if (e == NULL) return 0;
+    if (metodo < ORD_INSERTION || metodo > ORD_HEAP) return 0;   
+
+    if (e->n_itens == 0){
+        printf("Estoque vazio: nada para relatar.\n");
+        return 1;                                    
+    }
+
+    Produto **v = criarVetorEstoque(e);
+    if (v == NULL){
+        fprintf(stderr, "Erro: falha de alocacao no relatorio.\n");
+        return 0;
+    }
+
+    switch (metodo){
+        case ORD_INSERTION: insertionSort(v, e->n_itens); break;
+        case ORD_MERGE:     mergeSort(v, e->n_itens);     break;
+        case ORD_HEAP:      heapSort(v, e->n_itens);      break;
+    }
+
+    // ---- Saída na tela ----
+    printf("\n%-5s %-20s %-10s %-8s %10s %6s\n",
+           "ID", "Nome", "Categoria", "Tamanho", "Preco", "Qtd");
+    for (int i = 0; i < e->n_itens; i++){
+        printf("%-5d %-20s %-10s %-8s %10.2f %6d\n",
+               v[i]->id, v[i]->nome_prod, v[i]->categoria,
+               v[i]->tamanho, v[i]->preco, v[i]->qtd);
+    }
+
+    // ---- Exportação opcional ----
+    if (arquivoCSV != NULL){
+        FILE *f = fopen(arquivoCSV, "w");
+        if (f == NULL){
+            printf("Erro ao abrir o arquivo %s.\n", arquivoCSV);
+            free(v);
+            return 0;
+        }
+
+        fprintf(f, "id,nome,categoria,tamanho,preco,qtd\n");
+        for (int i = 0; i < e->n_itens; i++){
+            fprintf(f, "%d,\"%s\",%s,%s,%.2f,%d\n",
+                    v[i]->id, v[i]->nome_prod, v[i]->categoria,
+                    v[i]->tamanho, v[i]->preco, v[i]->qtd);
+        }
+        fclose(f);
+    }
+
+    free(v);          
+    return 1;
+}
 
 
 //===================================== Pontes para o módulo de buscas ==========================
@@ -1228,4 +1283,44 @@ int carregarCSV(Estoque *e, const char *arquivo){
     fclose(arq);
 
     return carregados; //numero de itens carregados com sucesso
+}
+
+// ========================= exportação da base em CSV =======================
+
+static int nome_cabe_no_csv(const char *nome){
+    return nome[0] != '\0' && strchr(nome, ',') == NULL;
+}
+
+int exportarCSV(const Estoque *e, const char *arquivo){
+    if(!e || !arquivo) return -1;
+
+    // confere tudo ANTES de abrir o arquivo, para não deixar um arquivo pela metade
+    for(const Produto *p = e->head; p != NULL; p = p->prox){
+        if(!nome_cabe_no_csv(p->nome_prod)){
+            printf("Exportacao cancelada: o nome do produto de ID %d esta vazio ou contem virgula.\n", p->id);
+            return -1;
+        }
+    }
+
+    FILE *f = fopen(arquivo, "w");
+    if(!f){
+        printf("Erro ao criar o arquivo CSV.\n");
+        return -1;
+    }
+
+    fprintf(f, "id,nome,tamanho,categoria,preco,qtd\n");
+
+    int gravados = 0;
+    for(const Produto *p = e->head; p != NULL; p = p->prox){
+        fprintf(f, "%d,%s,%s,%s,%.2f,%d\n",
+                p->id, p->nome_prod, p->tamanho, p->categoria, p->preco, p->qtd);
+        gravados++;
+    }
+
+    int erro_escrita = ferror(f);        // ex.: disco cheio
+    if(fclose(f) != 0 || erro_escrita){
+        printf("Erro ao gravar o arquivo CSV.\n");
+        return -1;
+    }
+    return gravados;
 }
