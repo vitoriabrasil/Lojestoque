@@ -996,6 +996,120 @@ static void teste_ord_id_serve_para_busca(void){
     printf("  %d verificacoes\n", total - t0);
 }
 
+//==============================================================================
+// ---------- TESTES DA EXPORTACAO CSV (R1) ------------------------------------
+//==============================================================================
+ 
+#define ARQ_CSV_TESTE "teste_exportacao_tmp.csv"
+#define CABECALHO_CSV "id,nome,tamanho,categoria,preco,qtd\n"
+ 
+//todos os campos iguais (o preco sai com "%.2f" e volta por strtof: valores de 2 casas voltam identicos)
+static int mesmo_conteudo(const Produto *a, const Produto *b){
+    return produto_id(a) == produto_id(b)
+        && strcmp(produto_nome(a), produto_nome(b)) == 0
+        && strcmp(produto_tamanho(a), produto_tamanho(b)) == 0
+        && strcmp(produto_categoria(a), produto_categoria(b)) == 0
+        && produto_preco(a) == produto_preco(b)
+        && produto_qtd(a) == produto_qtd(b);
+}
+
+//exporta, recarrega num estoque novo e confere: mesmos registros, mesma ordem, 4 buscas de acordo
+static void teste_csv_ida_e_volta(void){
+    printf("Teste: exportar e recarregar a base (ida e volta)\n");
+    remove(ARQ_CSV_TESTE);
+    Estoque *e = criar_estoque(), *e2 = criar_estoque();
+    IndiceId ix; indiceInicializar(&ix);
+ 
+    verifica(inserirProdutoComId(e, 3,  "Camiseta Basica", "M",  "Camiseta", 29.9f,  10), "inserir 3");
+    verifica(inserirProdutoComId(e, 7,  "Calca Jeans",     "GG", "Calça",    129.5f, 4),  "inserir 7");
+    verifica(inserirProdutoComId(e, 12, "Saia Midi",       "P",  "Saia",     79.0f,  0),  "inserir 12");
+    verifica(inserirProdutoComId(e, 20, "Conjunto",        "XG", "Íntimo",   45.75f, 25), "inserir 20");
+    verifica(inserirProdutoComId(e, 41, "Short Linho",     "PP", "Short",    35.1f,  8),  "inserir 41");
+ 
+    long versao = estoque_versao(e);
+    verifica(exportarCSV(e, ARQ_CSV_TESTE) == 5, "exportar deve gravar 5 produtos");
+    verifica(estoque_versao(e) == versao, "exportar nao pode alterar a base");
+ 
+    verifica(carregarCSV(e2, ARQ_CSV_TESTE) == 5, "recarregar deve ler 5 produtos");
+    verifica(estoque_n_itens(e2) == 5, "base recarregada com 5 itens");
+ 
+    Produto *a = estoque_primeiro(e), *b = estoque_primeiro(e2);
+    while(a && b){
+        verifica(mesmo_conteudo(a, b), "produto voltou diferente do original");
+        a = produto_proximo(a); b = produto_proximo(b);
+    }
+    verifica(a == NULL && b == NULL, "as duas listas devem ter o mesmo tamanho");
+ 
+    int ids[] = {3, 7, 12, 20, 41};
+    for(int i = 0; i < 5; i++) confere_todos(e2, &ix, ids[i], 1, "id presente apos recarregar");
+    confere_todos(e2, &ix, 8, 0, "id ausente apos recarregar");
+ 
+    remove(ARQ_CSV_TESTE);
+    indiceLiberar(&ix); destruir_estoque(&e); destruir_estoque(&e2);
+}
+ 
+//base vazia (nunca preenchida e esvaziada por remocoes): so o cabecalho; recarregar da 0 itens
+static void teste_csv_base_vazia(void){
+    printf("Teste: exportar base vazia\n");
+    for(int caso = 0; caso < 2; caso++){
+        remove(ARQ_CSV_TESTE);
+        Estoque *e = criar_estoque();
+        if(caso == 1){
+            inserirProdutoComId(e, 1, "A", "M", "Saia", 10, 1);
+            inserirProdutoComId(e, 2, "B", "P", "Blusa", 20, 1);
+            removerProduto(e, 1); removerProduto(e, 2);
+        }
+        verifica(estoque_n_itens(e) == 0, "base deve estar vazia");
+        verifica(exportarCSV(e, ARQ_CSV_TESTE) == 0, "base vazia exporta 0 produtos");
+ 
+        FILE *f = fopen(ARQ_CSV_TESTE, "r");
+        verifica(f != NULL, "o arquivo da base vazia deve existir");
+        if(f){
+            char linha[128];
+            verifica(fgets(linha, sizeof(linha), f) != NULL && strcmp(linha, CABECALHO_CSV) == 0, "primeira linha e o cabecalho");
+            verifica(fgets(linha, sizeof(linha), f) == NULL, "nao pode haver linhas de dados");
+            fclose(f);
+        }
+ 
+        Estoque *e2 = criar_estoque();
+        verifica(carregarCSV(e2, ARQ_CSV_TESTE) == 0, "recarregar base vazia le 0 itens");
+        verifica(estoque_n_itens(e2) == 0, "base recarregada continua vazia");
+        destruir_estoque(&e); destruir_estoque(&e2);
+    }
+    remove(ARQ_CSV_TESTE);
+}
+ 
+//argumentos invalidos e nomes que o carregar nao conseguiria ler de volta (virgula ou vazio)
+static void teste_csv_invalidos(void){
+    printf("Teste: exportacao com entradas invalidas\n");
+    printf("  (as linhas 'Exportacao cancelada' e 'Erro ao criar' no terminal sao ESPERADAS aqui)\n");
+    remove(ARQ_CSV_TESTE);
+    Estoque *e = criar_estoque();
+    verifica(inserirProdutoComId(e, 1, "Ok", "M", "Saia", 10, 1), "inserir 1");
+ 
+    verifica(exportarCSV(NULL, ARQ_CSV_TESTE) == -1, "estoque NULL");
+    verifica(exportarCSV(e, NULL) == -1, "arquivo NULL");
+    verifica(exportarCSV(e, "pasta_que_nao_existe/x.csv") == -1, "caminho invalido");
+ 
+    verifica(inserirProdutoComId(e, 2, "Blusa, azul", "P", "Blusa", 10, 1), "inserir nome com virgula");
+    verifica(exportarCSV(e, ARQ_CSV_TESTE) == -1, "nome com virgula deve ser recusado");
+    FILE *f = fopen(ARQ_CSV_TESTE, "r");
+    verifica(f == NULL, "recusa nao pode deixar arquivo criado");
+    if(f){ fclose(f); remove(ARQ_CSV_TESTE); }
+    removerProduto(e, 2);
+ 
+    verifica(inserirProdutoComId(e, 3, "", "P", "Blusa", 10, 1), "inserir nome vazio");
+    verifica(exportarCSV(e, ARQ_CSV_TESTE) == -1, "nome vazio deve ser recusado");
+    removerProduto(e, 3);
+ 
+    verifica(exportarCSV(e, ARQ_CSV_TESTE) == 1, "sem o produto problematico volta a exportar");
+    remove(ARQ_CSV_TESTE);
+    destruir_estoque(&e);
+}
+
+//============================================================================
+//==========================================================================
+
 static int roda_testes(void){
     teste_base_vazia();
     teste_um_registro();
