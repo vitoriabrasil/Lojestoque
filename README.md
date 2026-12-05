@@ -17,3 +17,7 @@ três ordenações (Insertion, Merge, Heapsort) e quatro buscas (sequencial, bin
 Requisitos: gcc, make, python3 com matplotlib.
 
 
+## FALTA
+- main.c
+- ~~exportação da base em CSV~~
+- o CSV das ordenações não tem a coluna de movimentações
