@@ -596,7 +596,9 @@ void destruirHash(Tab_Hash **h){
     *h = NULL;
 }
 
-//===================================== Ordenação =========================================
+
+
+//===================================== Ordenação por preço e ID =========================================
 
 Produto **criarVetorEstoque(Estoque *e)
 {
@@ -618,17 +620,34 @@ Produto **criarVetorEstoque(Estoque *e)
     return v;
 }
 
-void insertionSort(Produto **vetor, int n){
+
+
+// Critério da ordenação (ORD_PRECO ou ORD_ID, definidos em Lojestoque.h).
+static int vemAntes(const Produto *a, const Produto *b, int criterio, Metricas *m){
+    if(m != NULL) m->comparacoes++;
+
+    if (criterio == ORD_PRECO && a->preco != b->preco) return a->preco < b->preco;
+    return a->id < b->id;
+}
+
+
+
+static int criterioValido(int criterio){
+    if (criterio == ORD_PRECO || criterio == ORD_ID) return 1;
+    fprintf(stderr, "Erro: criterio de ordenacao invalido (use ORD_PRECO ou ORD_ID).\n");
+    return 0;
+}
+
+
+void insertionSortPor(Produto **vetor, int n, int criterio, Metricas *m){
+    if (vetor == NULL || n < 2 || !criterioValido(criterio)) return;
 
     for (int i = 1; i < n; i++)
-    {   
+    {
         Produto *chave = vetor[i];
         int j = i - 1;
-        // ordenanado do menor para o meior preco
-        while(j >= 0 && vetor[j]->preco >= chave->preco){
-            if(vetor[j]->preco == chave->preco){
-                if(vetor[j]->id < chave->id){break;}
-            }
+        // desloca para a direita quem vem DEPOIS da chave
+        while(j >= 0 && vemAntes(chave, vetor[j], criterio, m)){
             vetor[j+1] = vetor[j];
             j--;
         }
@@ -636,77 +655,139 @@ void insertionSort(Produto **vetor, int n){
     }
 }
 
-static int vemAntes(const Produto *a, const Produto *b){
-    if (a->preco != b->preco) return a->preco < b->preco;
-    return a->id < b->id;
-}
 
-static void merge(Produto **v, Produto **aux, int l, int m, int r){
+
+static void merge(Produto **v, Produto **aux, int l, int m, int r, int criterio, Metricas *met){
     int i = l, j = m + 1, k = l;
 
     while (i <= m && j <= r){
-        if (vemAntes(v[j], v[i])) aux[k++] = v[j++];
-        else                      aux[k++] = v[i++];
+        if (vemAntes(v[j], v[i], criterio, met)) aux[k++] = v[j++];
+        else                                aux[k++] = v[i++];
     }
-    while (i <= m) aux[k++] = v[i++];   
-    while (j <= r) aux[k++] = v[j++];   
+    while (i <= m) aux[k++] = v[i++];
+    while (j <= r) aux[k++] = v[j++];
 
-    for (k = l; k <= r; k++) v[k] = aux[k];   
+    for (k = l; k <= r; k++) v[k] = aux[k];
 }
 
-static void merge_sort(Produto **v, Produto **aux, int l, int r){
-    if (l >= r) return;                 
+static void merge_sort(Produto **v, Produto **aux, int l, int r, int criterio, Metricas *met){
+    if (l >= r) return;
     int m = l + (r - l) / 2;
-    merge_sort(v, aux, l, m);
-    merge_sort(v, aux, m + 1, r);
-    merge(v, aux, l, m, r);
+    merge_sort(v, aux, l, m, criterio, met);
+    merge_sort(v, aux, m + 1, r, criterio, met);
+    merge(v, aux, l, m, r, criterio, met);
 }
 
-void mergeSort(Produto **vetor, int n){
-    if (vetor == NULL || n < 2) return;
+void mergeSortPor(Produto **vetor, int n, int criterio, Metricas *met){
+    if (vetor == NULL || n < 2 || !criterioValido(criterio)) return;
 
     Produto **aux = malloc(n * sizeof(Produto *));
     if (aux == NULL){
         fprintf(stderr, "Erro: falha de alocacao no mergeSort.\n");
-        return;                         
+        return;
     }
 
-    merge_sort(vetor, aux, 0, n - 1);
+    merge_sort(vetor, aux, 0, n - 1, criterio, met);
     free(aux);
 }
 
-static void siftDown(Produto **v, int i, int tam){
+
+
+static void siftDown(Produto **v, int i, int tam, int criterio, Metricas *met){
     while (1){
         int maior = i;
         int esq = 2 * i + 1;
         int dir = 2 * i + 2;
 
-        if (esq < tam && vemAntes(v[maior], v[esq])) maior = esq;
-        if (dir < tam && vemAntes(v[maior], v[dir])) maior = dir;
+        if (esq < tam && vemAntes(v[maior], v[esq], criterio, met)) maior = esq;
+        if (dir < tam && vemAntes(v[maior], v[dir], criterio, met)) maior = dir;
 
-        if (maior == i) return;          
+        if (maior == i) return;
 
         Produto *tmp = v[i];
         v[i] = v[maior];
         v[maior] = tmp;
 
-        i = maior;                       
+        i = maior;
     }
 }
 
-void heapSort(Produto **vetor, int n){
-    if (vetor == NULL || n < 2) return;
+void heapSortPor(Produto **vetor, int n, int criterio, Metricas *met){
+    if (vetor == NULL || n < 2 || !criterioValido(criterio)) return;
 
     for (int i = n / 2 - 1; i >= 0; i--)
-        siftDown(vetor, i, n);
+        siftDown(vetor, i, n, criterio, met);
 
     for (int fim = n - 1; fim > 0; fim--){
         Produto *tmp = vetor[0];
         vetor[0] = vetor[fim];
         vetor[fim] = tmp;
 
-        siftDown(vetor, 0, fim);         
+        siftDown(vetor, 0, fim, criterio, met);
     }
+}
+
+
+
+// Versões de 2 argumentos (como eram antes): ordenam por PREÇO, com desempate pelo id.
+void insertionSort(Produto **vetor, int n){ insertionSortPor(vetor, n, ORD_PRECO, NULL); }
+void mergeSort(Produto **vetor, int n){ mergeSortPor(vetor, n, ORD_PRECO, NULL); }
+void heapSort(Produto **vetor, int n){ heapSortPor(vetor, n, ORD_PRECO, NULL); }
+
+
+// ========= FUNCAO PARA GERAR RELATORIOS ===============================================
+
+
+int gerarRelatorio(Estoque *e, int metodo, const char *arquivoCSV){
+    if (e == NULL) return 0;
+    if (metodo < ORD_INSERTION || metodo > ORD_HEAP) return 0;   
+
+    if (e->n_itens == 0){
+        printf("Estoque vazio: nada para relatar.\n");
+        return 1;                                    
+    }
+
+    Produto **v = criarVetorEstoque(e);
+    if (v == NULL){
+        fprintf(stderr, "Erro: falha de alocacao no relatorio.\n");
+        return 0;
+    }
+
+    switch (metodo){
+        case ORD_INSERTION: insertionSort(v, e->n_itens); break;
+        case ORD_MERGE:     mergeSort(v, e->n_itens);     break;
+        case ORD_HEAP:      heapSort(v, e->n_itens);      break;
+    }
+
+    // ---- Saída na tela ----
+    printf("\n%-5s %-20s %-10s %-8s %10s %6s\n",
+           "ID", "Nome", "Categoria", "Tamanho", "Preco", "Qtd");
+    for (int i = 0; i < e->n_itens; i++){
+        printf("%-5d %-20s %-10s %-8s %10.2f %6d\n",
+               v[i]->id, v[i]->nome_prod, v[i]->categoria,
+               v[i]->tamanho, v[i]->preco, v[i]->qtd);
+    }
+
+    // ---- Exportação opcional ----
+    if (arquivoCSV != NULL){
+        FILE *f = fopen(arquivoCSV, "w");
+        if (f == NULL){
+            printf("Erro ao abrir o arquivo %s.\n", arquivoCSV);
+            free(v);
+            return 0;
+        }
+
+        fprintf(f, "id,nome,categoria,tamanho,preco,qtd\n");
+        for (int i = 0; i < e->n_itens; i++){
+            fprintf(f, "%d,\"%s\",%s,%s,%.2f,%d\n",
+                    v[i]->id, v[i]->nome_prod, v[i]->categoria,
+                    v[i]->tamanho, v[i]->preco, v[i]->qtd);
+        }
+        fclose(f);
+    }
+
+    free(v);          
+    return 1;
 }
 
 //===================================== Pontes para o módulo de buscas ==========================
@@ -725,6 +806,8 @@ const char *produto_tamanho(const Produto *p){ return p ? p->tamanho : ""; }
 const char *produto_categoria(const Produto *p){ return p ? p->categoria : ""; }
 float produto_preco(const Produto *p){ return p ? p->preco : 0.0f; }
 int   produto_qtd(const Produto *p){ return p ? p->qtd : 0; }
+
+
 
 // Cadastro SEM scanf, com ID escolhido por quem chama (usado por testes, experimentos e carga de CSV).
 // Retorna 1 em sucesso; 0 se dados inválidos, ID repetido ou falta de memória.
@@ -771,6 +854,8 @@ int inserirProdutoComId(Estoque *e, int id, const char *nome, const char *tam,
     return 1;
 }
 
+
+
 //================================= BUSCAS =====================================
 
 const char *nomeMetodo(MetodoBusca m){
@@ -782,6 +867,8 @@ const char *nomeMetodo(MetodoBusca m){
     }
     return "?";
 }
+
+
  //indice por id
 
 void indiceInicializar(IndiceId *ix){
@@ -827,6 +914,8 @@ int indiceReconstruir(IndiceId *ix, Estoque *e){
     return 1;
 }
 
+
+
 //busca sequencial
 Produto *buscaSequencialLista(const Estoque *e, int id){
     for(Produto *p = estoque_primeiro(e); p != NULL; p = produto_proximo(p)){
@@ -843,6 +932,8 @@ Produto *buscaSequencial(Produto **v, int n, int id){
     return NULL;
 }
 
+
+
  //busca binária
 Produto *buscaBinaria(Produto **v, int n, int id){
     if(!v || n <= 0) return NULL;
@@ -857,6 +948,8 @@ Produto *buscaBinaria(Produto **v, int n, int id){
     }
     return NULL;
 }
+
+
 
  //busca por salto 
 Produto *buscaPorSalto(Produto **v, int n, int id){
@@ -886,6 +979,8 @@ Produto *buscaPorSalto(Produto **v, int n, int id){
     }
     return NULL;
 }
+
+
 
  //funcao unificada
 int consultarProduto(Estoque *e, IndiceId *ix, MetodoBusca met, int id,
@@ -986,6 +1081,8 @@ Produto *buscaSequencial_exp(Produto **v, int n, int id, Metricas *m){
     return NULL;
 }
 
+
+
  //busca binária
 Produto *buscaBinaria_exp(Produto **v, int n, int id, Metricas *m){
     if(!v || n <= 0) return NULL;
@@ -1032,6 +1129,8 @@ Produto *buscaPorSalto_exp(Produto **v, int n, int id, Metricas *m){
     }
     return NULL;
 }
+
+
 
  //busca hash 
 Produto *buscaHashEstoque_exp(const Estoque *e, int id, Metricas *m){
@@ -1146,4 +1245,44 @@ int carregarCSV(Estoque *e, const char *arquivo){
     fclose(arq);
 
     return carregados; //numero de itens carregados com sucesso
+}
+
+// ========================= exportação da base em CSV =======================
+
+static int nome_cabe_no_csv(const char *nome){
+    return nome[0] != '\0' && strchr(nome, ',') == NULL;
+}
+
+int exportarCSV(const Estoque *e, const char *arquivo){
+    if(!e || !arquivo) return -1;
+
+    // confere tudo ANTES de abrir o arquivo, para não deixar um arquivo pela metade
+    for(const Produto *p = e->head; p != NULL; p = p->prox){
+        if(!nome_cabe_no_csv(p->nome_prod)){
+            printf("Exportacao cancelada: o nome do produto de ID %d esta vazio ou contem virgula.\n", p->id);
+            return -1;
+        }
+    }
+
+    FILE *f = fopen(arquivo, "w");
+    if(!f){
+        printf("Erro ao criar o arquivo CSV.\n");
+        return -1;
+    }
+
+    fprintf(f, "id,nome,tamanho,categoria,preco,qtd\n");
+
+    int gravados = 0;
+    for(const Produto *p = e->head; p != NULL; p = p->prox){
+        fprintf(f, "%d,%s,%s,%s,%.2f,%d\n",
+                p->id, p->nome_prod, p->tamanho, p->categoria, p->preco, p->qtd);
+        gravados++;
+    }
+
+    int erro_escrita = ferror(f);        // ex.: disco cheio
+    if(fclose(f) != 0 || erro_escrita){
+        printf("Erro ao gravar o arquivo CSV.\n");
+        return -1;
+    }
+    return gravados;
 }
