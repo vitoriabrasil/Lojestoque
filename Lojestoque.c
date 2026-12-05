@@ -280,7 +280,7 @@ int alterarProduto(Estoque *e, int id){
     Produto *alt = buscarHash(e->hash, id);
     if (alt == NULL) return 0;
 
-    printf("Deseja alterar qual informação?\n(0) Nome do cadastro do produto\n(1) Tamanho\n(2) Categoria\n(3) Preço\n(4) Quantidade\nDigite o número correspondente: ");
+    printf("\nDeseja alterar qual informação?\n(0) Nome do cadastro do produto\n(1) Tamanho\n(2) Categoria\n(3) Preço\n(4) Quantidade\nDigite o número correspondente: ");
     int op = -1, leitura, valido;   // [Roger] op começa em -1: se a leitura falhar, não fica lixo de memória
 
     do{
@@ -656,7 +656,6 @@ void insertionSortPor(Produto **vetor, int n, int criterio, Metricas *m){
 }
 
 
-
 static void merge(Produto **v, Produto **aux, int l, int m, int r, int criterio, Metricas *met){
     int i = l, j = m + 1, k = l;
 
@@ -734,61 +733,6 @@ void insertionSort(Produto **vetor, int n){ insertionSortPor(vetor, n, ORD_PRECO
 void mergeSort(Produto **vetor, int n){ mergeSortPor(vetor, n, ORD_PRECO, NULL); }
 void heapSort(Produto **vetor, int n){ heapSortPor(vetor, n, ORD_PRECO, NULL); }
 
-
-// ========= FUNCAO PARA GERAR RELATORIOS ===============================================
-
-
-int gerarRelatorio(Estoque *e, int metodo, const char *arquivoCSV){
-    if (e == NULL) return 0;
-    if (metodo < ORD_INSERTION || metodo > ORD_HEAP) return 0;   
-
-    if (e->n_itens == 0){
-        printf("Estoque vazio: nada para relatar.\n");
-        return 1;                                    
-    }
-
-    Produto **v = criarVetorEstoque(e);
-    if (v == NULL){
-        fprintf(stderr, "Erro: falha de alocacao no relatorio.\n");
-        return 0;
-    }
-
-    switch (metodo){
-        case ORD_INSERTION: insertionSort(v, e->n_itens); break;
-        case ORD_MERGE:     mergeSort(v, e->n_itens);     break;
-        case ORD_HEAP:      heapSort(v, e->n_itens);      break;
-    }
-
-    // ---- Saída na tela ----
-    printf("\n%-5s %-20s %-10s %-8s %10s %6s\n",
-           "ID", "Nome", "Categoria", "Tamanho", "Preco", "Qtd");
-    for (int i = 0; i < e->n_itens; i++){
-        printf("%-5d %-20s %-10s %-8s %10.2f %6d\n",
-               v[i]->id, v[i]->nome_prod, v[i]->categoria,
-               v[i]->tamanho, v[i]->preco, v[i]->qtd);
-    }
-
-    // ---- Exportação opcional ----
-    if (arquivoCSV != NULL){
-        FILE *f = fopen(arquivoCSV, "w");
-        if (f == NULL){
-            printf("Erro ao abrir o arquivo %s.\n", arquivoCSV);
-            free(v);
-            return 0;
-        }
-
-        fprintf(f, "id,nome,categoria,tamanho,preco,qtd\n");
-        for (int i = 0; i < e->n_itens; i++){
-            fprintf(f, "%d,\"%s\",%s,%s,%.2f,%d\n",
-                    v[i]->id, v[i]->nome_prod, v[i]->categoria,
-                    v[i]->tamanho, v[i]->preco, v[i]->qtd);
-        }
-        fclose(f);
-    }
-
-    free(v);          
-    return 1;
-}
 
 //===================================== Pontes para o módulo de buscas ==========================
 // Como "struct produto" e "struct estoque" são opacas (só existem neste .c), os outros módulos
@@ -980,7 +924,41 @@ Produto *buscaPorSalto(Produto **v, int n, int id){
     return NULL;
 }
 
+// Em casos de consulta por busca binária ou por salto, é preciso ordenar o vetor em ordem crescente primeiro, então, criamos uma função auxiliar para isso
+static int indicePrepararBusca(IndiceId *ix, Estoque *e) {
+    if (!ix || !e) return 0;
 
+    // Reconstrói o índice se estiver desatualizado
+    if (!indiceEstaValido(ix, e)) {
+        if (!indiceReconstruir(ix, e)) {
+            return 0;
+        }
+    }
+
+    // Verifica se os IDs estão ordenados
+    int ordenado = 1;
+
+    for (int i = 1; i < ix->n; i++) {
+        if (produto_id(ix->vet[i - 1]) >= produto_id(ix->vet[i])) {
+            ordenado = 0;
+            break;
+        }
+    }
+
+    // Ordena somente se necessário
+    if (!ordenado) {
+        mergeSortPor(ix->vet, ix->n, ORD_ID, NULL);
+
+        // Confere se a ordenação foi concluída
+        for (int i = 1; i < ix->n; i++) {
+            if (produto_id(ix->vet[i - 1]) >= produto_id(ix->vet[i])) {
+                return 0;
+            }
+        }
+    }
+
+    return 1;
+}
 
  //funcao unificada
 int consultarProduto(Estoque *e, IndiceId *ix, MetodoBusca met, int id,
@@ -1002,12 +980,17 @@ int consultarProduto(Estoque *e, IndiceId *ix, MetodoBusca met, int id,
         case BUSCA_BINARIA: //utiliza o mesmo código que o BUSCA_SALTO
         case BUSCA_SALTO:
             if(!ix) return -1;
-            if(!indiceEstaValido(ix, e)){
-                if(!indiceReconstruir(ix, e)) return -1;
+            // Prepara o índice somente para esses métodos
+            if (!indicePrepararBusca(ix, e)) {
+                return -1;
             }
-            r = (met == BUSCA_BINARIA) ? buscaBinaria(ix->vet, ix->n, id)
-                                       : buscaPorSalto(ix->vet, ix->n, id);
-            break;
+
+            if (met == BUSCA_BINARIA) {
+                r = buscaBinaria(ix->vet, ix->n, id);
+            }
+            else {
+                r = buscaPorSalto(ix->vet, ix->n, id);
+            }
 
         default:
             return -1;
@@ -1245,44 +1228,4 @@ int carregarCSV(Estoque *e, const char *arquivo){
     fclose(arq);
 
     return carregados; //numero de itens carregados com sucesso
-}
-
-// ========================= exportação da base em CSV =======================
-
-static int nome_cabe_no_csv(const char *nome){
-    return nome[0] != '\0' && strchr(nome, ',') == NULL;
-}
-
-int exportarCSV(const Estoque *e, const char *arquivo){
-    if(!e || !arquivo) return -1;
-
-    // confere tudo ANTES de abrir o arquivo, para não deixar um arquivo pela metade
-    for(const Produto *p = e->head; p != NULL; p = p->prox){
-        if(!nome_cabe_no_csv(p->nome_prod)){
-            printf("Exportacao cancelada: o nome do produto de ID %d esta vazio ou contem virgula.\n", p->id);
-            return -1;
-        }
-    }
-
-    FILE *f = fopen(arquivo, "w");
-    if(!f){
-        printf("Erro ao criar o arquivo CSV.\n");
-        return -1;
-    }
-
-    fprintf(f, "id,nome,tamanho,categoria,preco,qtd\n");
-
-    int gravados = 0;
-    for(const Produto *p = e->head; p != NULL; p = p->prox){
-        fprintf(f, "%d,%s,%s,%s,%.2f,%d\n",
-                p->id, p->nome_prod, p->tamanho, p->categoria, p->preco, p->qtd);
-        gravados++;
-    }
-
-    int erro_escrita = ferror(f);        // ex.: disco cheio
-    if(fclose(f) != 0 || erro_escrita){
-        printf("Erro ao gravar o arquivo CSV.\n");
-        return -1;
-    }
-    return gravados;
 }

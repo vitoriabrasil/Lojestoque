@@ -86,14 +86,6 @@ void insertionSort(Produto **vetor, int n);
 void mergeSort(Produto **vetor, int n);
 void heapSort(Produto **vetor, int n);
 
-// Métodos de ordenação do relatório (gerarRelatorio)
-#define ORD_INSERTION 1
-#define ORD_MERGE     2
-#define ORD_HEAP      3
-
-// Relatório ordenado por preço (desempate: id). arquivoCSV pode ser NULL. 1 = ok (inclusive base vazia), 0 = erro
-int gerarRelatorio(Estoque *e, int metodo, const char *arquivoCSV);
-
 // ----------------------- MODULO DE BUSCAS -----------------------------
 
 //metodo de busca: um inteiro com nomes dados por #define
@@ -145,8 +137,6 @@ int consultarProduto_exp(Estoque *e, IndiceId *ix, MetodoBusca met, int id,
 
 //------------------- LEITURA DE ARQUIVO CSV -------------------------
 int carregarCSV(Estoque *e, const char *arquivo);
-// Grava a base no mesmo formato que carregarCSV lê. Devolve nº de produtos gravados (0 = base vazia) ou -1.
-int exportarCSV(const Estoque *e, const char *arquivo);
 
 //------------------ FUNÇÃO PARA EXPERIMENTOS ------------------------
 void executarExperimentos(void);
