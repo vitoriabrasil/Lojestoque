@@ -1,4 +1,4 @@
-# Lojestoque — Sistema BrusinhasDasMina
+# Lojestoque 
 
 Projeto final de SSC0503 (Introdução à Ciência de Computação II, ICMC-USP).
 Estoque de produtos de roupa com lista duplamente encadeada, tabela hash (encadeamento),
