@@ -1,14 +1,12 @@
 """Gráficos do experimento de ordenação.
 
-Uso (da pasta do projeto, depois de rodar "experimentos ordenacao" ou "experimentos experimentos"):
-    python graficos_ordenacao.py              # lê resultados/ordenacao_resultados.csv
-    python graficos_ordenacao.py caminho/da/pasta   # outra pasta com o CSV
-
 Gera em resultados/graficos/:
-    grafico_tempo_ordenacoes.png          tempo x tamanho; linha de cima = critério PREÇO, de baixo = critério ID
-    grafico_comparacoes_ordenacoes.png    comparações x tamanho (mesmo layout)
-    tabela_ordenacao.csv                  mediana, quartis e extremos por critério/entrada/algoritmo
+    grafico_tempo_ordenacoes.png          
+    grafico_comparacoes_ordenacoes.png    
+    grafico_movimentacoes_ordenacoes.png  
+    tabela_ordenacao.csv                 
 """
+
 import csv
 import math
 import os
@@ -191,13 +189,22 @@ def grafico_comparacoes(dados):
         "grafico_comparacoes_ordenacoes.png", refs=True)
 
 
+def grafico_movimentacoes(dados):
+    return desenha_grade(
+        dados, "movimentacoes", 1.0, "Movimentações",
+        "Movimentações das três ordenações: critério preço (cima) e critério id (baixo)",
+        "Linha: mediana das 5 repetições; pontos claros: cada repetição. Movimentação = 1 cópia de elemento; "
+        "troca com variável temporária = 3. Contadas na passada separada (Metricas); o tempo é medido sem contagem.",
+        "grafico_movimentacoes_ordenacoes.png", refs=True)
+
+
 # ------------------------------------------------------------------ tabela resumo ------------------------------------------------------
 def tabela(dados):
     caminho = os.path.join(SAIDA, "tabela_ordenacao.csv")
     with open(caminho, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["criterio", "tamanho", "entrada", "algoritmo", "tempo_mediano_ns", "tempo_q1_ns", "tempo_q3_ns",
-                    "tempo_min_ns", "tempo_max_ns", "comparacoes_mediana"])
+                    "tempo_min_ns", "tempo_max_ns", "comparacoes_mediana", "movimentacoes_mediana"])
         for crit in CRITERIOS:
             for ent in ENTRADAS[crit]:
                 for alg in ALGS:
@@ -206,7 +213,8 @@ def tabela(dados):
                         t = [float(r["tempo_ns"]) for r in rs]
                         q1, _, q3 = st.quantiles(t, n=4, method="inclusive")
                         w.writerow([crit, n, ent, alg, round(st.median(t)), round(q1), round(q3), round(min(t)), round(max(t)),
-                                    round(st.median(int(r["comparacoes"]) for r in rs))])
+                                    round(st.median(int(r["comparacoes"]) for r in rs)),
+                                    round(st.median(int(r["movimentacoes"]) for r in rs))])
 
     print("\nMediana do tempo por ordenação (µs) e crescimento de n=500 para n=8000")
     print("%-6s %-14s %-10s %10s %10s %10s %12s" % ("crit.", "entrada", "algoritmo", "n=500", "n=2000", "n=8000", "x (8000/500)"))
@@ -224,7 +232,7 @@ def main():
     linhas = ler_csv("ordenacao_resultados.csv")
     os.makedirs(SAIDA, exist_ok=True)
     dados = agrupa(linhas)
-    arquivos = [grafico_tempo(dados), grafico_comparacoes(dados), tabela(dados)]
+    arquivos = [grafico_tempo(dados), grafico_comparacoes(dados), grafico_movimentacoes(dados), tabela(dados)]
     print("\nArquivos gerados:")
     for a in arquivos:
         print("  ", a)
