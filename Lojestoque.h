@@ -1,10 +1,6 @@
 # ifndef LOJESTOQUE_H
 # define LOJESTOQUE_H
 
-// para os relatórios 
-#define ORD_INSERTION 1
-#define ORD_MERGE     2
-#define ORD_HEAP      3
 
 typedef struct tabela_hash Tab_Hash;
 typedef struct no_Hash NoHash;
@@ -69,17 +65,36 @@ void destruirHash(Tab_Hash **h);
 Produto **criarVetorEstoque(Estoque *e);
 
 // ---------------------- MODULO DE ORDENAÇÕES --------------------------
-void insertionSort(Produto **vetor, int n);
-void mergeSort(Produto **vetor, int n);
-void heapSort(Produto **vetor, int n);
-
-// ----------------------- MODULO DE BUSCAS -----------------------------
 
 typedef struct {
     long comparacoes;      //comparações entre ids
     long nos_visitados;    //so usado na hash
     int  reconstruiu;      //1 se a consulta precisou reconstruir o índice ordenado
 } Metricas;
+
+// Critério da ordenação. A ordem é sempre TOTAL: com ORD_PRECO o id desempata preços iguais.
+#define ORD_PRECO 0   // preço crescente (empate: id crescente)
+#define ORD_ID    1   // id crescente
+
+// Escolhem o critério. As três usam o mesmo comparador. Critério inválido: mensagem em stderr e vetor intacto.
+void insertionSortPor(Produto **vetor, int n, int criterio, Metricas *met);
+void mergeSortPor(Produto **vetor, int n, int criterio, Metricas *met);
+void heapSortPor(Produto **vetor, int n, int criterio, Metricas *met);
+
+// Versões de 2 argumentos: equivalem a ORD_PRECO.
+void insertionSort(Produto **vetor, int n);
+void mergeSort(Produto **vetor, int n);
+void heapSort(Produto **vetor, int n);
+
+// Métodos de ordenação do relatório (gerarRelatorio)
+#define ORD_INSERTION 1
+#define ORD_MERGE     2
+#define ORD_HEAP      3
+
+// Relatório ordenado por preço (desempate: id). arquivoCSV pode ser NULL. 1 = ok (inclusive base vazia), 0 = erro
+int gerarRelatorio(Estoque *e, int metodo, const char *arquivoCSV);
+
+// ----------------------- MODULO DE BUSCAS -----------------------------
 
 //metodo de busca: um inteiro com nomes dados por #define
 typedef int MetodoBusca;
