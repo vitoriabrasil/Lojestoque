@@ -102,7 +102,7 @@ int main (){
                 
                 break;
 
-            case IMPORTAR:
+            case IMPORTAR: {
                 char arquivo[100];
 
                 printf("Digite o nome do arquivo .csv (colocar .csv no final): ");
@@ -120,6 +120,7 @@ int main (){
                 }
                 
                 break;
+            }
 
             case EXPORTAR: {
                 char arquivo[100];
@@ -198,9 +199,36 @@ int main (){
                 break;
             }
 
-            case REALIZAR:  // precisa verificar aqui depois
-                //executarExperimentos();
+            case REALIZAR: {
+                int sub;
+
+                printf("\n------- Realizar experimentos -------\n");
+                printf("(1) Experimentos de busca, hash e ordenacao (cerca de 30 s)\n");
+                printf("(2) Testes de correcao\n");
+                printf("Escolha: ");
+
+                if (scanf("%d", &sub) != 1) {
+                    limpa_buffer();
+                    printf("Entrada invalida.\n");
+                    break;
+                }
+
+                limpa_buffer();
+
+                if (sub == 1) {
+                    if (executarExperimentos()) printf("\nExperimentos concluidos. Veja a pasta resultados/\n");
+                    else printf("\nExperimentos nao realizados: crie a pasta 'resultados' ao lado do executavel.\n");
+                }
+                else if (sub == 2) {
+                    if (executarTestes() == 0) printf("\nTodos os testes passaram.\n");
+                    else printf("\nHa testes falhando! Veja as linhas [FALHOU] acima.\n");
+                }
+                else {
+                    printf("Opcao invalida!\n");
+                }
+
                 break;
+            }
             
             case SAIR:
                 printf("Encerrando o sistema...\n");
@@ -208,6 +236,7 @@ int main (){
                 break;
             
             default:
+                break;
         }
 
     } while(out == 0);
