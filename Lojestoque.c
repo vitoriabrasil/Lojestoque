@@ -116,8 +116,6 @@ int cadastrarProduto(Estoque *e){
     // Determinando ID
     novo->id = e->prox_id;
 
-    limpa_buffer();
-
     int leitura,valido;
 
     // --------------Definindo nome do produto
