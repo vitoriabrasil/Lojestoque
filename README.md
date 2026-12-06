@@ -16,17 +16,6 @@ três ordenações (Insertion, Merge, Heapsort) e quatro buscas (sequencial, bin
 
 Requisitos: gcc, make, python3 com matplotlib.
 
-
-## FALTA
-- main.c -> em processo
-- ~~exportação da base em CSV~~
-- o CSV das ordenações não tem a coluna de movimentações
-- ~~o indiceReconstruir recusa a lista fora de ordem, melhor simplesmente ordenar por ORD_ID e fazer normalmente~~
-- ~~arrumar para não aceitar zero como preço~~
-
-## VERSÕES ANTERIORES 
-as versões anteriores do git antes da atualização está na pasta "versões anterioes", dentro estão os zips com os conteúdos das branchs antes d atualização
-
 ## Como atualizar o sistema? 
 
 Fluxo de trabalho com comandos no terminal:
