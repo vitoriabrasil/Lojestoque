@@ -38,21 +38,27 @@ int main (){
 
         switch(op){
             case CADASTRO:
-                if(cadastrarProduto(e) != 1) printf("ERRO.\n");
+                if(cadastrarProduto(e) != 1) printf("ERRO.\n\n");
+                else printf("Cadastro realizado com sucesso!\n\n");
+
                 break;
 
             case ALTERAR:
                 printf("Por favor, inserir o ID do lote a ser alterado: ");
                 scanf("%d",&id);
 
-                if(alterarProduto(e,id) != 1) printf("ERRO.\n");
+                if(alterarProduto(e,id) != 1) printf("ERRO.\n\n");
+                else printf("Alteracao realizada com sucesso!\n\n");
+
                 break;
 
             case REMOVER:
                 printf("Por favor, inserir o ID do lote a ser removido: ");
                 scanf("%d",&id);
 
-                if(removerProduto(e,id) != 1) printf("ERRO.\n");
+                if(removerProduto(e,id) != 1) printf("ERRO.\n\n");
+                else printf("Remocao realizada com sucesso!\n\n");
+
                 break;
 
             case BUSCAR:  //precisa de ID, metodo, ponteiro para o resultado da busca e para o índice
@@ -76,7 +82,7 @@ int main (){
 
                 // Verifica se o método escolhido é válido
                 if (met_B < BUSCA_SEQUENCIAL || met_B >= N_METODOS) {
-                    printf("\nMetodo de busca invalido!\n");
+                    printf("\nMetodo de busca invalido!\n\n");
                     break;
                 }
                     
@@ -90,14 +96,14 @@ int main (){
                     printf("Nome: %s\n", produto_nome(p));
                     printf("Tamanho: %s\n", produto_tamanho(p));
                     printf("Categoria: %s\n", produto_categoria(p));
-                    printf("Preço: R$ %.2f\n", produto_preco(p));
+                    printf("Preco: R$ %.2f\n", produto_preco(p));
                     printf("Quantidade: %d\n\n", produto_qtd(p));
                 }
                 else if(resultado == 0){
-                    printf("\nProduto não encontrado!\n");
+                    printf("\nProduto nao encontrado!\n\n");
                 }
                 else{
-                    printf("\nErro ao realizar a consulta!\n");
+                    printf("\nErro ao realizar a consulta!\n\n");
                 }
                 
                 break;
@@ -113,10 +119,10 @@ int main (){
                 int carregados = carregarCSV(e, arquivo);
 
                 if (carregados == -1) {
-                    printf("Nao foi possivel importar o arquivo.\n");
+                    printf("Nao foi possivel importar o arquivo.\n\n");
                 } else {
                     printf("\nImportacao concluida!\n");
-                    printf("Produtos importados: %d\n", carregados);
+                    printf("Produtos importados: %d\n\n", carregados);
                 }
                 
                 break;
@@ -141,7 +147,7 @@ int main (){
                     printf("Nao foi possivel exportar o estoque.\n");
                 } else {
                     printf("\nExportacao concluida!\n");
-                    printf("Produtos exportados: %d\n", gravados);
+                    printf("Produtos exportados: %d\n\n", gravados);
                 }
 
                 break;
@@ -158,14 +164,14 @@ int main (){
 
                 if (scanf("%d", &metodo) != 1) {
                     limpa_buffer();
-                    printf("Entrada invalida.\n");
+                    printf("Entrada invalida.\n\n");
                     break;
                 }
 
                 limpa_buffer();
 
                 if (metodo < ORD_INSERTION || metodo > ORD_HEAP) {
-                    printf("Metodo de ordenacao invalido!\n");
+                    printf("Metodo de ordenacao invalido!\n\n");
                     break;
                 }
                 
@@ -185,15 +191,15 @@ int main (){
                     nomeArquivo = arquivo;
                 }
                 else if (salvar != 'n' && salvar != 'N') {
-                    printf("Opcao invalida!\n");
+                    printf("Opcao invalida!\n\n");
                     break;
                 }
 
                 if (gerarRelatorio(e, metodo, nomeArquivo)) {
-                    printf("\nRelatorio gerado com sucesso!\n");
+                    printf("\nRelatorio gerado com sucesso!\n\n");
                 }
                 else {
-                    printf("\nErro ao gerar relatorio!\n");
+                    printf("\nErro ao gerar relatorio!\n\n");
                 }
 
                 break;
@@ -209,22 +215,22 @@ int main (){
 
                 if (scanf("%d", &sub) != 1) {
                     limpa_buffer();
-                    printf("Entrada invalida.\n");
+                    printf("Entrada invalida.\n\n");
                     break;
                 }
 
                 limpa_buffer();
 
                 if (sub == 1) {
-                    if (executarExperimentos()) printf("\nExperimentos concluidos. Veja a pasta resultados/\n");
-                    else printf("\nExperimentos nao realizados: crie a pasta 'resultados' ao lado do executavel.\n");
+                    if (executarExperimentos()) printf("\nExperimentos concluidos. Veja a pasta resultados/\n\n");
+                    else printf("\nExperimentos nao realizados: crie a pasta 'resultados' ao lado do executavel.\n\n");
                 }
                 else if (sub == 2) {
-                    if (executarTestes() == 0) printf("\nTodos os testes passaram.\n");
-                    else printf("\nHa testes falhando! Veja as linhas [FALHOU] acima.\n");
+                    if (executarTestes() == 0) printf("\nTodos os testes passaram.\n\n");
+                    else printf("\nHa testes falhando! Veja as linhas [FALHOU] acima.\n\n");
                 }
                 else {
-                    printf("Opcao invalida!\n");
+                    printf("Opcao invalida!\n\n");
                 }
 
                 break;
